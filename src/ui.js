@@ -174,7 +174,7 @@ function save() {
     const plan = state.plan ? {
       id: state.plan.id, name: state.plan.name, budget: state.plan.budget,
       total: state.plan.total, over: state.plan.over, warning: state.plan.warning,
-      lunchTotal: state.plan.lunchTotal,
+      lunchTotal: state.plan.lunchTotal, shopped: Boolean(state.plan.shopped),
       days: state.plan.days.map(d => ({ label: d.label, id: d.recipe.id, dinner: d.dinner, cost: d.cost,
         lunch: d.lunch, lunchId: d.lunchRecipe ? d.lunchRecipe.id : null, lunchCost: d.lunchCost }))
     } : null;
@@ -458,6 +458,21 @@ function asideHtml() {
   </div>`;
 }
 
+function weekStatusHtml(toBuy) {
+  const locked = weekLocked();
+  const steps = [
+    ['Menus', true, 'prêts'],
+    ['Courses', !locked, locked ? `${toBuy} à acheter` : 'faites'],
+    ['Semaine suivante', !locked, locked ? 'après les courses' : 'possible']
+  ];
+  return `<div class="week-steps ${locked ? 'is-locked' : 'is-open'}" role="group" aria-label="Étapes de la semaine">
+    <ol class="week-steps-list">${steps.map(([t, ok, s], i) => `<li class="${ok ? 'is-ok' : ''}"><span class="ws-dot" aria-hidden="true">${ok ? '✓' : i + 1}</span><span class="ws-text"><span class="ws-title">${t}</span><span class="ws-sub">${esc(s)}</span></span></li>`).join('')}</ol>
+    ${locked
+      ? `<button class="btn btn-primary btn-block" type="button" data-action="view" data-view="list">Faire mes courses</button>`
+      : ''}
+  </div>`;
+}
+
 function planHtml() {
   const p = state.plan;
   const over = p.over > 0;
@@ -496,6 +511,7 @@ function planHtml() {
         <span class="shortcut-meta">${stockKeys().length} produit${stockKeys().length > 1 ? 's' : ''} en stock</span>
       </button>
     </div>
+    ${weekStatusHtml(toBuy)}
     ${p.warning ? `<div class="notice notice-info">${esc(p.warning)}</div>` : ''}
     <div class="days">
       ${p.days.map((d, i) => dayHtml(d, i)).join('')}
@@ -503,8 +519,8 @@ function planHtml() {
     <div class="plan-foot">
       <p class="meta">En moyenne ${fmtEur(perPortion)} par portion et ${avgTime} min de préparation.</p>
       <ul class="settings plan-actions">
-        <li><button class="settings-link" type="button" data-action="regen"><span class="settings-icon" aria-hidden="true">🔄</span><span class="settings-label">Refaire la semaine</span><span class="settings-value">›</span></button></li>
-        <li><button class="settings-link" type="button" data-action="edit"><span class="settings-icon" aria-hidden="true">✏️</span><span class="settings-label">Modifier mes réponses</span><span class="settings-value">›</span></button></li>
+        <li><button class="settings-link" type="button" data-action="regen"><span class="settings-icon" aria-hidden="true">🔄</span><span class="settings-label">Refaire la semaine</span><span class="settings-value">${weekLocked() ? '🔒 après les courses' : '›'}</span></button></li>
+        <li><button class="settings-link" type="button" data-action="edit"><span class="settings-icon" aria-hidden="true">✏️</span><span class="settings-label">Modifier mes réponses</span><span class="settings-value">${weekLocked() ? '🔒 après les courses' : '›'}</span></button></li>
         <li><button class="settings-link is-danger" type="button" data-action="reset"><span class="settings-icon" aria-hidden="true">↺</span><span class="settings-label">Tout recommencer</span><span class="settings-value">›</span></button></li>
       </ul>
     </div>
@@ -651,12 +667,36 @@ function listHtml() {
       </div>
       ${groups}
       <button class="btn btn-primary btn-block shop-done" type="button" data-action="shop-done" ${checkedCount ? '' : 'disabled'}>J'ai fait les courses : ranger ${checkedCount} article${checkedCount > 1 ? 's' : ''} dans le stock</button>
+      ${p.shopped
+        ? '<p class="shop-state">✓ Courses de la semaine faites. Vous pouvez créer la semaine suivante.</p>'
+        : `<button class="link-btn shop-skip" type="button" data-action="shop-skip">Terminer les courses sans le reste</button>`}
       ${homeHtml}
     </div>
   </section>`;
 }
 
 /* Range les articles cochés dans le stock (par paquets entiers) */
+/* Règle : pas de nouvelle semaine tant que les courses de la semaine en cours ne sont pas faites */
+function weekLocked() {
+  const p = state.plan;
+  if (!p || p.shopped) return false;
+  return shoppingItems().some(i => i.qty > 0 && i.have < i.qty);
+}
+function guardNewWeek() {
+  if (!weekLocked()) return false;
+  state.view = 'list';
+  renderApp();
+  window.scrollTo(0, 0);
+  showToast("D'abord les courses : validez-les avec « J'ai fait les courses ».");
+  return true;
+}
+function markShopped() {
+  state.plan.shopped = true;
+  save();
+  renderApp();
+  showToast('Courses faites. Bonne semaine !');
+}
+
 function shopDone() {
   const done = state.checks[state.plan.id] || {};
   const items = shoppingItems().filter(i => i.buy > 0 && done[i.key]);
@@ -668,9 +708,13 @@ function shopDone() {
     delete state.pantry.extras[i.key];
     delete done[i.key];
   });
+  const left = shoppingItems().some(i => i.qty > 0 && i.have < i.qty);
+  if (!left) state.plan.shopped = true;
   save();
   renderApp();
-  showToast(`${items.length} article${items.length > 1 ? 's' : ''} rangé${items.length > 1 ? 's' : ''} dans votre stock.`);
+  showToast(left
+    ? `${items.length} article${items.length > 1 ? 's' : ''} rangé${items.length > 1 ? 's' : ''}. Il reste des articles à acheter.`
+    : 'Courses terminées et rangées dans le stock. Bonne semaine !');
 }
 
 /* ---------- Actions ---------- */
@@ -1071,6 +1115,7 @@ document.addEventListener('click', e => {
     }
     case 'appliance-toggle': toggleAppliance(el.dataset.key); break;
     case 'pantry-plan':
+      if (guardNewWeek()) break;
       state.view = 'plan';
       regenerateWeek();
       window.scrollTo(0, 0);
@@ -1093,9 +1138,13 @@ document.addEventListener('click', e => {
     }
     case 'swap-pick': swapRecipe(Number(el.dataset.day), el.dataset.recipe); break;
     case 'redo-day': redoDay(Number(el.dataset.day)); break;
-    case 'regen': regenerateWeek(); break;
-    case 'edit': startEditing(); break;
-    case 'reset': resetAll(); break;
+    case 'regen': if (!guardNewWeek()) regenerateWeek(); break;
+    case 'edit': if (!guardNewWeek()) startEditing(); break;
+    case 'reset':
+      if (weekLocked() && !window.confirm('Vos courses de la semaine ne sont pas faites. Tout effacer quand même ?')) break;
+      resetAll();
+      break;
+    case 'shop-skip': markShopped(); break;
     case 'view':
       state.view = el.dataset.view;
       renderApp();

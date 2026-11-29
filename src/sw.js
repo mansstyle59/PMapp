@@ -1,6 +1,6 @@
 /* Panier Malin : fonctionnement hors ligne.
    L'appli s'ouvre depuis le cache, puis se met à jour en arrière-plan quand le réseau revient. */
-const CACHE = 'panier-malin-v1';
+const CACHE = 'panier-malin-v2';
 const CORE = ['./', './index.html', './apple-touch-icon.png', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {

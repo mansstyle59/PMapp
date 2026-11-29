@@ -17,18 +17,18 @@
 <style>
 /* ---------- Tokens ---------- */
 :root {
-  --ink: #40291F;
-  --ink-soft: #756A60;
-  --paper: #FAF8F0;
+  --ink: #2B2418;
+  --ink-soft: #6B6152;
+  --paper: #FBF7EE;
   --card: #FFFFFF;
-  --line: #EAE4D9;
-  --line-strong: #D6CBB8;
-  --accent: #563325;
-  --accent-hover: #3F2519;
-  --accent-soft: #FFF0C5;
-  --gold: #956500;
-  --green: #1F7A47;
-  --gold-soft: #F3EEE3;
+  --line: #ECE4D4;
+  --line-strong: #D8CBB2;
+  --accent: #13562B;
+  --accent-hover: #0A3D1F;
+  --accent-soft: #FFF2CC;
+  --gold: #A0541A;
+  --green: #3E7B0C;
+  --gold-soft: #F3EEDF;
   --danger: #8f2727;
   --danger-soft: #f6e4e2;
   --ok: #24503f;
@@ -45,8 +45,8 @@
   --font-body: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   --shadow-card: 0 1px 1px rgba(29, 26, 21, 0.04), 0 8px 24px rgba(29, 26, 21, 0.07);
-  --shadow-accent: 0 8px 20px rgba(90, 51, 36, 0.24);
-  --focus-ring: 0 0 0 3px rgba(36, 80, 63, 0.35);
+  --shadow-accent: 0 8px 20px rgba(19, 86, 43, 0.26);
+  --focus-ring: 0 0 0 3px rgba(240, 122, 10, 0.45);
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -630,7 +630,7 @@ body.cook-open { overflow: hidden; }
 /* ===== Maquette v2 : harmonisation ===== */
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 img { image-rendering: auto; }
-:root { --green-soft: #E4F2E8; --green-line: #BFDCC8; --sun: #FFD873; }
+:root { --green-soft: #EAF4DF; --green-line: #C6DFAF; --sun: #FEC94A; --carrot: #F07A0A; }
 .nowrap { white-space: nowrap; }
 
 /* En-tête compact */
@@ -691,7 +691,7 @@ img { image-rendering: auto; }
 .splash-logo { width: 128px; height: 128px; border-radius: 30px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3); }
 .splash-name { font-family: var(--font-display); font-weight: 700; font-size: 2.4rem; }
 .splash-tag { font-size: 1.2rem; color: #EADCC8; line-height: 1.35; }
-.splash-line { width: 56px; height: 3px; border-radius: 3px; background: #D9822B; }
+.splash-line { width: 56px; height: 3px; border-radius: 3px; background: #F07A0A; }
 .splash-veg { position: absolute; bottom: calc(var(--s5) + var(--safe-bottom)); font-size: 2.6rem; letter-spacing: 0.3em; }
 @media (prefers-reduced-motion: reduce) { .splash { transition: none; } }
 
@@ -758,7 +758,7 @@ img { image-rendering: auto; }
 /* Illustrations de la maquette */
 .intro-art { aspect-ratio: 630 / 465; width: min(86vw, 340px); }
 .intro-basket { width: 100%; height: 100%; object-fit: contain; display: block; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%); }
-.splash { background: #4B2818; }
+.splash { background: radial-gradient(120% 80% at 50% 35%, #1A6B36, #0A3D1F 70%); }
 .splash-veg { position: absolute; bottom: 0; height: min(24vh, 190px); width: auto; display: block; }
 .splash-veg-left { left: 0; } .splash-veg-right { right: 0; }
 img.thumb, img.hero-thumb { object-fit: cover; display: block; }
@@ -902,6 +902,48 @@ img.hero-thumb { height: 190px; }
 
 /* Montants : Lora (symbole € lisible) */
 .preset-amount, .budget-card-value, .donut-value, .total-value, .stat-value, .budget-amount, .split-value, .donut-stats dd { font-family: "Lora", Georgia, serif; font-variant-numeric: lining-nums proportional-nums; letter-spacing: -0.01em; }
+
+/* ===== Palette du logo : finitions ===== */
+.eyebrow-title { color: var(--gold); }
+.day-pill { color: var(--gold); }
+.tab[aria-selected="true"] { color: var(--accent); }
+.option[aria-pressed="true"] { border-color: var(--accent); }
+.option[aria-pressed="true"] .check, .step-num { background: var(--accent); }
+.step-num { background: #C25705; }
+.cook-bar span, .progress > span { background: var(--accent); }
+.list-progress span, .split-bar span, .donut-arc { background: var(--green); }
+.donut-arc { stroke: var(--green); }
+.aisle-title { color: var(--gold); }
+.photo-card { background: radial-gradient(120% 100% at 0% 0%, #1A6B36, #0A3D1F); }
+.photo-card .btn-primary { color: var(--accent); }
+.empty-icon, .settings-icon, .pantry-entry-icon { background: var(--accent-soft); }
+.budget-card { border-color: var(--green-line); }
+.btn-primary { background: var(--accent); }
+@media (hover: hover) { .btn-primary:hover { background: var(--accent-hover); } }
+
+/* ===== Ordinateur : navigation latérale, un écran à la fois ===== */
+.side-nav { display: none; }
+@media (min-width: 1024px) {
+  .view { display: none; }
+  .view.is-active { display: flex; }
+  .view-pantry.is-active { display: grid; }
+  .side-nav { display: flex; flex-direction: column; gap: 4px; padding: var(--s3); background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-card); margin-bottom: var(--s4); }
+  .side-link { display: flex; align-items: center; gap: var(--s3); min-height: 46px; padding: 0 var(--s3); border: 0; border-radius: 12px; background: transparent; font: inherit; font-weight: 600; color: var(--ink-soft); text-align: left; cursor: pointer; }
+  .side-link svg { width: 20px; height: 20px; flex: none; }
+  .side-link .side-emoji { width: 20px; text-align: center; }
+  .side-link:hover { background: var(--paper); color: var(--ink); }
+  .side-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .side-link[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+  .app-main.has-plan .content { max-width: 880px; }
+  .view-plan .days { grid-template-columns: 1fr 1fr; }
+}
+
+/* Chargement */
+.loader-logo { width: 88px; height: 88px; border-radius: 22%; box-shadow: 0 10px 24px rgba(19, 86, 43, 0.3); }
+@media (prefers-reduced-motion: no-preference) { .loader-logo { animation: pm-pulse 1.4s ease-in-out infinite; } }
+@keyframes pm-pulse { 50% { opacity: 0.75; } }
+
+@media (min-width: 1024px) { .brand-sub { margin-left: var(--s2); padding-left: var(--s3); border-left: 1px solid var(--line-strong); max-width: none; font-size: 0.8125rem; } }
 </style>
 </head>
 <body>

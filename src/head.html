@@ -963,6 +963,35 @@ img.hero-thumb { height: 190px; }
   .view-pantry .stock-help { grid-column: 1 / -1; }
   .view-pantry .pantry-card:last-of-type { grid-column: auto; grid-row: auto; }
 }
+
+/* ===== Accueil « Votre semaine » harmonisé ===== */
+@media (max-width: 1023px) {
+  .brand { gap: var(--s2); }
+  .brand-name { font-size: 1.15rem; line-height: 1.1; }
+  .brand { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: var(--s3); align-items: center; }
+  .brand-logo { grid-row: 1 / 3; }
+  .brand-sub { grid-column: 2; margin-left: 0; max-width: none; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.shortcut { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--s4); background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-card); text-align: left; cursor: pointer; color: var(--ink); min-height: 112px; }
+.shortcut:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (hover: hover) { .shortcut:hover { border-color: var(--line-strong); } }
+.shortcut:active { opacity: 0.88; }
+.shortcut-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; margin-bottom: var(--s2); }
+.shortcut-title { font-weight: 700; font-size: 0.9375rem; line-height: 1.25; }
+.shortcut-meta { font-size: 0.8125rem; color: var(--ink-soft); }
+.day-main { gap: var(--s3); padding: var(--s3) var(--s1) var(--s3) var(--s4); min-height: 84px; }
+.day-main .thumb { width: 60px; height: 60px; border-radius: 16px; }
+.day-kicker { display: flex; align-items: center; gap: var(--s2); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.today-badge { padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.6875rem; letter-spacing: 0.02em; text-transform: none; }
+.day.is-today { background: linear-gradient(90deg, rgba(254, 193, 2, 0.10), transparent 70%); }
+.day-more { width: 40px; }
+.plan-actions.settings { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; justify-content: flex-start; }
+.settings-link.is-danger .settings-label { color: var(--danger); }
+@media (min-width: 1024px) {
+  .shortcuts { grid-template-columns: repeat(2, minmax(0, 260px)); }
+  .plan-foot .plan-actions { display: none; }
+}
 </style>
 </head>
 <body>

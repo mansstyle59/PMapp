@@ -469,6 +469,7 @@ function planHtml() {
   const avgTime = cooked.length ? Math.round(cooked.reduce((s, d) => s + d.recipe.time, 0) / cooked.length) : 0;
   const perPortion = served ? p.total / served : 0;
   const greeting = p.name ? `${esc(p.name)}, voici` : 'Voici';
+  const toBuy = shoppingItems().filter(i => i.buy > 0).length;
   return `<section class="view view-plan" data-view="plan" id="view-plan" role="tabpanel" aria-labelledby="tab-plan">
     <header class="plan-head">
       <p class="eyebrow-title">Votre semaine</p>
@@ -483,23 +484,29 @@ function planHtml() {
       </span>
       <span class="budget-card-icon">${ICON.target}</span>
     </button>
-    <button class="pantry-entry" type="button" data-action="view" data-view="pantry">
-      <span class="pantry-entry-icon" aria-hidden="true">📷</span>
-      <span class="pantry-entry-text"><span class="pantry-entry-title">Mon frigo et placards</span>
-      <span class="meta">${stockKeys().length ? `${stockKeys().length} ingrédient${stockKeys().length > 1 ? 's' : ''} en stock, utilisés en priorité` : 'Photographiez ou cochez ce que vous avez déjà'}</span></span>
-      <span class="pantry-entry-chev" aria-hidden="true">›</span>
-    </button>
+    <div class="shortcuts">
+      <button class="shortcut" type="button" data-action="view" data-view="list">
+        <span class="shortcut-icon" aria-hidden="true">🛒</span>
+        <span class="shortcut-title">Courses</span>
+        <span class="shortcut-meta">${toBuy} à acheter</span>
+      </button>
+      <button class="shortcut" type="button" data-action="view" data-view="pantry">
+        <span class="shortcut-icon" aria-hidden="true">🥫</span>
+        <span class="shortcut-title">Frigo et placards</span>
+        <span class="shortcut-meta">${stockKeys().length} produit${stockKeys().length > 1 ? 's' : ''} en stock</span>
+      </button>
+    </div>
     ${p.warning ? `<div class="notice notice-info">${esc(p.warning)}</div>` : ''}
     <div class="days">
       ${p.days.map((d, i) => dayHtml(d, i)).join('')}
     </div>
     <div class="plan-foot">
       <p class="meta">En moyenne ${fmtEur(perPortion)} par portion et ${avgTime} min de préparation.</p>
-      <div class="plan-actions">
-        <button class="btn btn-ghost btn-small" type="button" data-action="regen">Refaire la semaine</button>
-        <button class="btn btn-ghost btn-small" type="button" data-action="edit">Modifier mes réponses</button>
-        <button class="btn btn-ghost btn-small" type="button" data-action="reset">Recommencer</button>
-      </div>
+      <ul class="settings plan-actions">
+        <li><button class="settings-link" type="button" data-action="regen"><span class="settings-icon" aria-hidden="true">🔄</span><span class="settings-label">Refaire la semaine</span><span class="settings-value">›</span></button></li>
+        <li><button class="settings-link" type="button" data-action="edit"><span class="settings-icon" aria-hidden="true">✏️</span><span class="settings-label">Modifier mes réponses</span><span class="settings-value">›</span></button></li>
+        <li><button class="settings-link is-danger" type="button" data-action="reset"><span class="settings-icon" aria-hidden="true">↺</span><span class="settings-label">Tout recommencer</span><span class="settings-value">›</span></button></li>
+      </ul>
     </div>
   </section>`;
 }
@@ -512,7 +519,8 @@ function stepsHtml(recipe) {
 function dayHtml(d, i) {
   const off = d.dinner <= 0;
   const open = state.openDay === i;
-  const short = d.label.slice(0, 3);
+  const fullDay = { Dim: 'Dimanche', Lun: 'Lundi', Mar: 'Mardi', Mer: 'Mercredi', Jeu: 'Jeudi', Ven: 'Vendredi', Sam: 'Samedi' }[d.label] || d.label;
+  const today = i === 0 ? '<span class="today-badge">Aujourd\u2019hui</span>' : '';
   const r = d.recipe;
   const isFav = !off && (state.favs || []).includes(r.id);
   const lunchLine = (d.lunch > 0 && d.lunchRecipe)
@@ -520,14 +528,12 @@ function dayHtml(d, i) {
     : (d.lunch > 0 ? `<p class="day-lunch meta">Midi : pas de recette compatible</p>` : '');
   const main = off
     ? `<button class="day-main" type="button" data-action="day-toggle" data-day="${i}">
-        <span class="day-pill">${esc(short)}</span>
-        <span class="day-text"><span class="day-title">Pas de dîner</span><span class="meta">Personne ne mange ce soir-là</span></span>
         <span class="thumb tint-off" aria-hidden="true">🌙</span>
+        <span class="day-text"><span class="day-kicker">${esc(fullDay)}${today}</span><span class="day-title">Pas de dîner</span><span class="meta">Personne ne mange ce soir-là</span></span>
       </button>`
     : `<button class="day-main" type="button" data-action="recipe" data-recipe="${esc(r.id)}" data-people="${d.dinner}" aria-label="${esc(d.label)} : ${esc(r.name)}, voir la recette">
-        <span class="day-pill">${esc(short)}</span>
-        <span class="day-text"><span class="day-title">${esc(r.name)}</span><span class="meta">${r.time} min · ${fmtEur(d.cost)}${d.lunch > 0 ? ' · midi prévu' : ''}</span></span>
         ${thumbHtml(r)}
+        <span class="day-text"><span class="day-kicker">${esc(fullDay)}${today}</span><span class="day-title">${esc(r.name)}</span><span class="meta">${r.time} min · ${fmtEur(d.cost)}${d.lunch > 0 ? ' · midi prévu' : ''}</span></span>
       </button>`;
   const panel = open ? `<div class="day-panel">
       ${off ? '' : `<button class="btn btn-primary cook-start" type="button" data-action="cook" data-recipe="${esc(r.id)}" data-people="${d.dinner}">${ICON.play}Cuisiner ce repas</button>
@@ -544,7 +550,7 @@ function dayHtml(d, i) {
       </div>
       ${state.openSwap === i ? swapHtml(i) : ''}
     </div>` : '';
-  return `<article class="day ${off ? 'is-off' : ''} ${open ? 'is-open' : ''}">
+  return `<article class="day ${off ? 'is-off' : ''} ${open ? 'is-open' : ''} ${i === 0 ? 'is-today' : ''}">
     <div class="day-row">
       ${main}
       <button class="day-more" type="button" data-action="day-toggle" data-day="${i}" aria-expanded="${open}" aria-label="Options pour ${esc(d.label)}">${ICON.chevron}</button>

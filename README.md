@@ -24,15 +24,15 @@ Chaque envoi sur `main` publie le site avec GitHub Actions (`.github/workflows/p
 
 L'écran « Mon frigo et placards » garde le stock et les appareils sur le téléphone. Le stock est conservé même après « Recommencer ». Les menus favorisent les recettes qui utilisent ce stock. Dans la liste de courses, ce que vous avez déjà est mis à part.
 
-### Analyse photo (à brancher)
+### Analyse photo
 
-L'analyse des photos passe par `worker/analyse.js`, un Cloudflare Worker qui garde la clé IA secrète. Il n'accepte que les requêtes du site, limite à 10 analyses par minute et par adresse, contrôle les images, ne garde aucune photo et ne renvoie que des clés d'ingrédients connues.
+L'analyse passe par `worker/analyse.js`, un Cloudflare Worker. Par défaut, il utilise l'IA de Cloudflare (Workers AI, modèle Gemma 3, quota gratuit quotidien) : aucune clé à gérer. En option, il peut utiliser Claude si le secret `ANTHROPIC_API_KEY` est posé.
 
-Mise en route :
+Il n'accepte que les requêtes du site, limite à 10 analyses par minute et par adresse, contrôle les images, ne garde aucune photo et ne renvoie que des clés d'ingrédients connues.
 
-1. `cd worker && npx wrangler deploy`
-2. `npx wrangler secret put ANTHROPIC_API_KEY`
-3. Dans `src/ui.js`, mettre l'adresse du Worker dans `ANALYZE_URL`.
-4. Dans `src/head.html`, ajouter cette adresse à `connect-src` dans la règle CSP.
+Mise en ligne automatique (GitHub Actions, `.github/workflows/worker.yml`) :
 
-Pensez à fixer une limite de dépense mensuelle dans la console Anthropic.
+1. Cloudflare → Mon profil → Jetons d'API → Créer un jeton → modèle « Modifier les Workers Cloudflare ».
+2. GitHub → dépôt PMapp → Settings → Secrets and variables → Actions : ajouter `CLOUDFLARE_API_TOKEN` (le jeton) et `CLOUDFLARE_ACCOUNT_ID` (l'identifiant du compte, visible sur la page d'accueil Cloudflare).
+3. Onglet Actions → « Publier le serveur d'analyse photo » → Run workflow.
+4. Reporter l'adresse obtenue (`https://panier-malin-analyse.<sous-domaine>.workers.dev`) dans `ANALYZE_URL` (`src/ui.js`) et dans `connect-src` (CSP de `src/head.html`).

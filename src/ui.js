@@ -1,5 +1,9 @@
 /* ---------- Interface ---------- */
 const STORE_KEY = 'panemala-v1';
+const PANTRY_KEY = 'panemala-stock-v1';   // gardé à part : survit à « Recommencer »
+/* Adresse du service d'analyse photo (serveur qui garde la clé IA secrète). Vide = analyse non branchée. */
+const ANALYZE_URL = '';
+const APPLIANCE_LABEL = { four: 'Four', airfryer: 'Air fryer', plaque: 'Plaques', micro: 'Micro-ondes', blender: 'Blender', mijoteuse: 'Mijoteuse' };
 
 /* Illustrations tirées de la maquette de Denis (ses propres visuels) */
 const IMG = {
@@ -105,6 +109,8 @@ const state = {
   favs: [],
   sheet: null,
   openDay: null,
+  pantry: { items: [], photos: 0, updatedAt: null },
+  analyzing: false,
   budgetScope: 'week',
   openSwap: null  // index du jour dont la liste d'alternatives est ouverte
 };
@@ -173,6 +179,7 @@ function save() {
         lunch: d.lunch, lunchId: d.lunchRecipe ? d.lunchRecipe.id : null, lunchCost: d.lunchCost }))
     } : null;
     localStorage.setItem(STORE_KEY, JSON.stringify({ answers: state.answers, plan, checks: state.checks, favs: state.favs }));
+    localStorage.setItem(PANTRY_KEY, JSON.stringify(state.pantry));
   } catch (e) { /* stockage indisponible : l'application reste utilisable */ }
 }
 
@@ -180,7 +187,17 @@ function getRecipe(id) {
   return RECIPES.find(r => r.id === id);
 }
 
+function loadPantry() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PANTRY_KEY) || 'null');
+    if (p && Array.isArray(p.items)) {
+      state.pantry = { items: p.items.filter(k => INGREDIENTS[k]), photos: Number(p.photos) || 0, updatedAt: p.updatedAt || null };
+    }
+  } catch (e) { /* stock illisible : on repart d'un stock vide */ }
+}
+
 function load() {
+  loadPantry();
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return;
@@ -223,7 +240,7 @@ function renderApp() {
   } else if (!showPlan) {
     content.innerHTML = onboardingHtml();
   } else {
-    content.innerHTML = planHtml() + listHtml() + favHtml() + profileHtml() + budgetViewHtml();
+    content.innerHTML = planHtml() + listHtml() + favHtml() + profileHtml() + budgetViewHtml() + pantryHtml();
   }
   syncTabs();
 }
@@ -450,6 +467,12 @@ function planHtml() {
       </span>
       <span class="budget-card-icon">${ICON.target}</span>
     </button>
+    <button class="pantry-entry" type="button" data-action="view" data-view="pantry">
+      <span class="pantry-entry-icon" aria-hidden="true">📷</span>
+      <span class="pantry-entry-text"><span class="pantry-entry-title">Mon frigo et placards</span>
+      <span class="meta">${state.pantry.items.length ? `${state.pantry.items.length} ingrédient${state.pantry.items.length > 1 ? 's' : ''} en stock, utilisés en priorité` : 'Photographiez ou cochez ce que vous avez déjà'}</span></span>
+      <span class="pantry-entry-chev" aria-hidden="true">›</span>
+    </button>
     ${p.warning ? `<div class="notice notice-info">${esc(p.warning)}</div>` : ''}
     <div class="days">
       ${p.days.map((d, i) => dayHtml(d, i)).join('')}
@@ -531,7 +554,11 @@ function swapHtml(i) {
 
 function listHtml() {
   const p = state.plan;
-  const items = buildList(p);
+  const owned = new Set(state.pantry.items);
+  const all = buildList(p);
+  const items = all.filter(i => !owned.has(i.key));
+  const atHome = all.filter(i => owned.has(i.key));
+  const saved = atHome.reduce((s, i) => s + i.qty * i.price, 0);
   const done = state.checks[p.id] || {};
   const remaining = items.filter(i => !done[i.key]).length;
   const groups = AISLES.map(aisle => {
@@ -550,7 +577,12 @@ function listHtml() {
         </li>`;
       }).join('')}</ul>
     </div>`;
-  }).join('') || '<p class="meta">Aucun dîner prévu : la liste est vide.</p>';
+  }).join('') || '<p class="meta">Rien à acheter : vous avez déjà tout.</p>';
+  const homeHtml = atHome.length ? `<div class="aisle at-home">
+      <h3 class="aisle-title"><span aria-hidden="true">🏠</span>Déjà chez vous · environ ${fmtEur(saved)} économisés</h3>
+      <ul class="items">${atHome.map(i => `<li class="item is-home"><span class="item-name">${esc(i.label)}</span><span class="item-qty">${esc(formatQty(i.qty, i.unit))}</span></li>`).join('')}</ul>
+      <p class="meta">Vérifiez qu'il en reste assez.</p>
+    </div>` : '';
 
   return `<section class="view view-list" data-view="list" id="view-list" role="tabpanel" aria-labelledby="tab-list">
     <div class="list-card">
@@ -566,6 +598,7 @@ function listHtml() {
         </div>
       </header>
       ${groups}
+      ${homeHtml}
     </div>
   </section>`;
 }
@@ -581,7 +614,8 @@ function buildInput() {
     excluded: a.excluded,
     maxTime: a.maxTime,
     dinners: dinnersForGeneration(),
-    lunches: lunchesForGeneration()
+    lunches: lunchesForGeneration(),
+    pantry: state.pantry.items
   };
 }
 
@@ -816,7 +850,7 @@ function toggleCheck(key, checked) {
   save();
   const li = document.querySelector(`[data-action="check"][data-key="${CSS.escape(key)}"]`)?.closest('.item');
   if (li) li.classList.toggle('is-done', checked);
-  const items = buildList(state.plan);
+  const items = buildList(state.plan).filter(i => !state.pantry.items.includes(i.key));
   const remaining = items.filter(i => !state.checks[planId][i.key]).length;
   const meta = document.querySelector('.list-head .meta');
   if (meta) meta.textContent = `${remaining} article${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''} sur ${items.length}`;
@@ -830,7 +864,7 @@ function toggleCheck(key, checked) {
 }
 
 function listAsText() {
-  const items = buildList(state.plan);
+  const items = buildList(state.plan).filter(i => !state.pantry.items.includes(i.key));
   return AISLES.map(aisle => {
     const its = items.filter(i => i.aisle === aisle);
     if (!its.length) return '';
@@ -914,6 +948,19 @@ document.addEventListener('click', e => {
       renderApp();
       break;
     }
+    case 'pantry-toggle': togglePantry(el.dataset.key); break;
+    case 'appliance-toggle': toggleAppliance(el.dataset.key); break;
+    case 'pantry-plan':
+      state.view = 'plan';
+      regenerateWeek();
+      window.scrollTo(0, 0);
+      break;
+    case 'pantry-clear':
+      state.pantry = { items: [], photos: state.pantry.photos, updatedAt: new Date().toISOString() };
+      save();
+      renderApp();
+      showToast('Stock vidé.');
+      break;
     case 'budget-scope':
       state.budgetScope = el.dataset.scope === 'month' ? 'month' : 'week';
       renderApp();
@@ -954,6 +1001,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.action === 'check') toggleCheck(el.dataset.key, el.checked);
+  else if (el.dataset.action === 'photo' && el.files) { analyzePhotos(el.files); el.value = ''; }
 });
 
 document.addEventListener('input', e => {
@@ -1083,6 +1131,133 @@ function toggleFav(id) {
   renderApp();
   if (state.sheet) renderSheet();
   showToast(on ? 'Ajouté aux favoris' : 'Retiré des favoris');
+}
+
+/* ---------- Frigo et placards ---------- */
+function pantryHtml() {
+  const have = new Set(state.pantry.items);
+  const groups = AISLES.map(aisle => {
+    const keys = Object.keys(INGREDIENTS).filter(k => INGREDIENTS[k].aisle === aisle)
+      .sort((a, b) => INGREDIENTS[a].label.localeCompare(INGREDIENTS[b].label, 'fr'));
+    return `<div class="pantry-group">
+      <h3 class="aisle-title"><span aria-hidden="true">${AISLE_ICON[aisle] || ''}</span>${esc(aisle)}</h3>
+      <div class="chips">${keys.map(k => `<button type="button" class="chip" data-action="pantry-toggle" data-key="${esc(k)}" aria-pressed="${have.has(k)}">${esc(INGREDIENTS[k].label)}</button>`).join('')}</div>
+    </div>`;
+  }).join('');
+  const apps = Object.keys(APPLIANCE_LABEL).map(k => `<button type="button" class="chip" data-action="appliance-toggle" data-key="${k}" aria-pressed="${state.answers.appliances.includes(k)}"><span aria-hidden="true">${OPTION_ICON[k] || ''}</span> ${APPLIANCE_LABEL[k]}</button>`).join('');
+  const when = state.pantry.updatedAt ? new Date(state.pantry.updatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : null;
+  const ready = Boolean(ANALYZE_URL);
+  return `<section class="view view-pantry" data-view="pantry" id="view-pantry" role="tabpanel">
+    <header class="section-head">
+      <div><h2 class="section-title">Mon frigo et placards</h2>
+      <p class="meta">${have.size} ingrédient${have.size > 1 ? 's' : ''} en stock${when ? ` · mis à jour le ${when}` : ''}</p></div>
+      <button class="btn btn-ghost btn-small" type="button" data-action="view" data-view="plan">Retour</button>
+    </header>
+    <div class="photo-card">
+      <p class="photo-title">Photographiez votre frigo, vos placards ou votre cuisine</p>
+      <p class="meta">${ready
+        ? "L'IA repère les ingrédients et les appareils, puis les ajoute ici. Vous pouvez corriger ensuite."
+        : "L'analyse automatique n'est pas encore branchée. En attendant, touchez ce que vous avez ci-dessous : c'est retenu sur ce téléphone."}</p>
+      <div class="photo-actions">
+        <label class="btn btn-primary photo-btn ${state.analyzing ? 'is-busy' : ''}">📷 ${state.analyzing ? 'Analyse en cours…' : 'Prendre une photo'}
+          <input class="visually-hidden" type="file" accept="image/*" capture="environment" data-action="photo" ${state.analyzing ? 'disabled' : ''}></label>
+        <label class="btn btn-ghost photo-btn">🖼️ Choisir des photos
+          <input class="visually-hidden" type="file" accept="image/*" multiple data-action="photo" ${state.analyzing ? 'disabled' : ''}></label>
+      </div>
+    </div>
+    <div class="pantry-card">
+      <h3 class="split-title">Mes appareils</h3>
+      <div class="chips">${apps}</div>
+    </div>
+    <div class="pantry-card">
+      <h3 class="split-title">Mes ingrédients</h3>
+      ${groups}
+    </div>
+    <div class="pantry-foot">
+      <button class="btn btn-primary btn-block" type="button" data-action="pantry-plan">Faire ma semaine avec mon stock</button>
+      ${have.size ? '<button class="btn btn-ghost btn-small" type="button" data-action="pantry-clear">Vider le stock</button>' : ''}
+    </div>
+  </section>`;
+}
+
+function togglePantry(key) {
+  if (!INGREDIENTS[key]) return;
+  const items = state.pantry.items;
+  state.pantry.items = items.includes(key) ? items.filter(k => k !== key) : [...items, key];
+  state.pantry.updatedAt = new Date().toISOString();
+  save();
+  renderApp();
+}
+
+function toggleAppliance(key) {
+  if (!APPLIANCE_LABEL[key]) return;
+  const list = state.answers.appliances;
+  if (list.includes(key)) {
+    if (list.length === 1) { showToast('Gardez au moins un appareil.'); return; }
+    state.answers.appliances = list.filter(k => k !== key);
+  } else {
+    state.answers.appliances = [...list, key];
+  }
+  save();
+  renderApp();
+}
+
+/* Réduit la photo (1280 px max, JPEG) avant envoi : plus rapide, moins de données */
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/') || file.size > 25 * 1024 * 1024) { reject(new Error('format')); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('lecture')); };
+    img.src = url;
+  });
+}
+
+async function analyzePhotos(files) {
+  const list = [...files].slice(0, 4);
+  if (!list.length) return;
+  if (!ANALYZE_URL) {
+    showToast('Analyse photo pas encore branchée : cochez vos ingrédients.');
+    return;
+  }
+  state.analyzing = true;
+  renderApp();
+  try {
+    const images = await Promise.all(list.map(shrinkImage));
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 45000);
+    const res = await fetch(ANALYZE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ images, ingredients: Object.keys(INGREDIENTS), appliances: Object.keys(APPLIANCE_LABEL) }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(res.status === 429 ? 'trop' : 'serveur');
+    const data = await res.json();
+    /* On ne garde que des clés connues : la réponse ne peut rien injecter d'autre */
+    const ings = (Array.isArray(data.ingredients) ? data.ingredients : []).filter(k => INGREDIENTS[k]);
+    const apps = (Array.isArray(data.appliances) ? data.appliances : []).filter(k => APPLIANCE_LABEL[k]);
+    state.pantry.items = [...new Set([...state.pantry.items, ...ings])];
+    state.answers.appliances = [...new Set([...state.answers.appliances, ...apps])];
+    state.pantry.photos += list.length;
+    state.pantry.updatedAt = new Date().toISOString();
+    save();
+    showToast(`${ings.length} ingrédient${ings.length > 1 ? 's' : ''} et ${apps.length} appareil${apps.length > 1 ? 's' : ''} repérés.`);
+  } catch (e) {
+    showToast(e.message === 'trop' ? 'Trop de photos analysées, réessayez dans une minute.' : "L'analyse n'a pas abouti. Réessayez ou cochez à la main.");
+  } finally {
+    state.analyzing = false;
+    renderApp();
+  }
 }
 
 function favHtml() {

@@ -833,6 +833,44 @@ img.hero-thumb { height: 190px; }
 @keyframes pm-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes pm-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 .btn-primary:active, .day-main:active, .option:active, .budget-card:active { opacity: 0.88; }
+
+/* ===== Frigo et placards ===== */
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.pantry-entry { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: var(--s3) var(--s4); background: var(--card); border: 1px solid var(--line); border-radius: 18px; text-align: left; cursor: pointer; color: var(--ink); box-shadow: var(--shadow-card); }
+.pantry-entry:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (hover: hover) { .pantry-entry:hover { border-color: var(--line-strong); } }
+.pantry-entry-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+.pantry-entry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pantry-entry-title { font-weight: 700; }
+.pantry-entry-chev { font-size: 1.6rem; color: var(--ink-soft); }
+.photo-card { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s5) var(--s4); border-radius: 20px; background: var(--accent); color: #FFF8EC; }
+.photo-card .meta { color: #EADCC8; }
+.photo-title { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+.photo-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.photo-btn { position: relative; cursor: pointer; flex: 1 1 180px; }
+.photo-card .btn-primary { background: #FFF8EC; color: var(--accent); }
+.photo-card .btn-ghost { background: transparent; color: #FFF8EC; border-color: rgba(255, 248, 236, 0.5); }
+.photo-btn:focus-within { box-shadow: var(--focus-ring); }
+.photo-btn.is-busy { opacity: 0.7; cursor: progress; }
+.pantry-card { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s4); background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+.pantry-group { display: flex; flex-direction: column; gap: var(--s2); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chip { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--ink); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.chip[aria-pressed="true"]::before { content: "✓ "; }
+.chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pantry-foot { display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
+.item.is-home { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: 40px; color: var(--ink-soft); }
+.item.is-home .item-name { padding-left: var(--s1); }
+.at-home { margin-top: var(--s3); padding: var(--s3); background: var(--green-soft); border-radius: 14px; }
+.at-home .aisle-title { color: var(--green); }
+@media (min-width: 1024px) {
+  .view-pantry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+  .view-pantry .section-head, .view-pantry .pantry-foot { grid-column: 1 / -1; }
+  .view-pantry .pantry-card:last-of-type { grid-column: 2; grid-row: 2 / span 2; }
+  .pantry-foot { flex-direction: row; justify-content: flex-start; }
+  .pantry-foot .btn-block { width: auto; }
+}
 </style>
 </head>
 <body>

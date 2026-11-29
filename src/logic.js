@@ -336,8 +336,11 @@ function buildPlan(answers, options = {}) {
     return { error: 'Aucune recette ne correspond à toutes vos réponses. Essayez un temps de préparation plus long, moins d’exclusions ou un autre régime.' };
   }
 
+  /* Le stock (frigo, placards) favorise les recettes qui l'utilisent */
+  const pantry = new Set(answers.pantry || []);
+  const pantryShare = r => r.ings.filter(([k]) => pantry.has(k)).length / r.ings.length;
   const ranked = pool
-    .map(r => ({ r, s: 1 + 2 * prefs.filter(p => r.tags.includes(p)).length + rng() * 0.5 }))
+    .map(r => ({ r, s: 1 + 2 * prefs.filter(p => r.tags.includes(p)).length + 3 * pantryShare(r) + rng() * 0.5 }))
     .sort((a, b) => b.s - a.s)
     .map(x => x.r);
 

@@ -33,4 +33,4 @@ Chaque envoi sur `main` publie le site avec GitHub Actions (`.github/workflows/p
 - **Courses** : la liste ne montre que ce qui manque, avec le format d'achat (« 1 × paquet de 500 g »). On peut ajouter un produit à la main. « J'ai fait les courses » range les articles cochés dans le stock, en paquets entiers.
 - **Menus** : ils favorisent les recettes qui utilisent le stock.
 
-Catalogue : 59 produits et 38 recettes originales (31 dîners, 7 midis), avec étapes.
+Catalogue : 78 produits et 91 recettes originales (78 dîners, 13 midis), avec étapes.

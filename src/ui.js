@@ -377,6 +377,7 @@ function budgetHtml() {
   const perPerson = valid ? a.budget / 7 / portions(a) : 0;
   const presets = BUDGET_EXAMPLES.map(ex => `
       <button type="button" class="preset ${a.budget === ex.value ? 'is-on' : ''}" data-action="preset" data-value="${ex.value}" aria-pressed="${a.budget === ex.value}">
+        <span class="preset-icon" aria-hidden="true">${{ 25: '🪙', 40: '🛒', 60: '🌟' }[ex.value] || '€'}</span>
         <span class="preset-amount">${fmtEur(ex.value)}</span>
         <span class="preset-label">${esc(ex.label)}</span>
         <span class="preset-hint">${esc(ex.hint)}</span>
@@ -1263,15 +1264,21 @@ async function analyzePhotos(files) {
 function favHtml() {
   const favs = (state.favs || []).map(getRecipe).filter(Boolean);
   const body = favs.length
-    ? `<ul class="fav-list">${favs.map(r => `<li class="fav-item">
+    ? `<ul class="fav-list">${favs.map(r => `<li class="fav-item fav-card">
+        ${thumbHtml(r)}
         <div><p class="fav-name">${esc(r.name)}</p><p class="meta">${r.time} min · ${r.tags.slice(0, 2).map(t => esc(TAG_LABEL[t] || t)).join(' · ')}</p></div>
         <div class="fav-actions">
           <button class="btn btn-primary btn-small" type="button" data-action="cook" data-recipe="${esc(r.id)}">Cuisiner</button>
           <button class="btn btn-ghost btn-small fav-btn" type="button" data-action="fav" data-recipe="${esc(r.id)}" aria-pressed="true">Retirer</button>
         </div></li>`).join('')}</ul>`
-    : '<p class="meta">Aucune recette enregistrée. Touchez le cœur sur un dîner de la semaine pour le garder ici.</p>';
+    : `<div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">♡</span>
+        <p class="empty-title">Pas encore de favoris</p>
+        <p class="meta">Ouvrez une recette et touchez le cœur pour la retrouver ici.</p>
+        <button class="btn btn-primary" type="button" data-action="view" data-view="plan">Voir ma semaine</button>
+      </div>`;
   return `<section class="view view-fav" data-view="fav" id="view-fav" role="tabpanel" aria-labelledby="tab-fav">
-    <header class="section-head"><div><p class="eyebrow">Vos recettes</p><h2 class="section-title">Favoris</h2></div></header>
+    <header class="plan-head"><p class="eyebrow-title">Vos recettes</p><h2 class="section-title">Favoris</h2></header>
     ${body}
   </section>`;
 }
@@ -1279,15 +1286,19 @@ function favHtml() {
 function profileHtml() {
   const a = state.answers;
   const rows = [
+    ['Magasin', STORE_LABEL[a.store] || a.store],
+    ['Appareils', a.appliances.map(k => APPLIANCE_LABEL[k] || k).join(', ')],
     ['Foyer', `${a.adults} adulte${a.adults > 1 ? 's' : ''}${a.children ? ` · ${a.children} enfant${a.children > 1 ? 's' : ''}` : ''}`],
     ['Budget', `${fmtEur(a.budget)} par semaine`],
     ['Régime', DIET_LABEL[a.diet] || a.diet],
     ['Temps max', `${a.maxTime} min`]
   ];
   return `<section class="view view-profile" data-view="profile" id="view-profile" role="tabpanel" aria-labelledby="tab-profile">
-    <header class="section-head"><div><p class="eyebrow">Votre profil</p><h2 class="section-title">${a.name ? esc(a.name) : 'Mes réglages'}</h2></div></header>
+    <header class="plan-head"><p class="eyebrow-title">Votre profil</p><h2 class="section-title">${a.name ? esc(a.name) : 'Mes réglages'}</h2></header>
     <img class="profile-art" src="${IMG.family}" alt="">
-    <ul class="fav-list">${rows.map(([k, v]) => `<li class="fav-item"><div><p class="fav-name">${esc(k)}</p><p class="meta">${esc(String(v))}</p></div></li>`).join('')}</ul>
+    <ul class="settings">${rows.map(([k, v]) => `<li><span class="settings-icon" aria-hidden="true">${{ Magasin: '🏪', Appareils: '🍳', Foyer: '👨‍👩‍👧', Budget: '€', Régime: '🥗', 'Temps max': '⏱️' }[k] || '•'}</span><span class="settings-label">${esc(k)}</span><span class="settings-value">${esc(String(v))}</span></li>`).join('')}
+      <li><button class="settings-link" type="button" data-action="view" data-view="pantry"><span class="settings-icon" aria-hidden="true">📷</span><span class="settings-label">Mon frigo et placards</span><span class="settings-value">${state.pantry.items.length} en stock ›</span></button></li>
+    </ul>
     <div class="fav-actions">
       <button class="btn btn-ghost" type="button" data-action="edit">Modifier mes réponses</button>
       <button class="btn btn-ghost" type="button" data-action="reset">Recommencer</button>
@@ -1499,12 +1510,13 @@ function renderCook() {
   const timerLabel = c.timer.fromStep ? 'Minuteur suggéré pour cette étape' : 'Minuteur (5 min par défaut)';
   cookRoot().innerHTML = `<div class="cook" role="dialog" aria-modal="true" aria-label="Mode cuisine : ${esc(c.recipe.name)}">
     <div class="cook-panel" id="cook-dialog" tabindex="-1">
-      <header class="cook-head">
+      <header class="sheet-bar">
+        <button class="icon-btn" type="button" data-action="cook-close" aria-label="Quitter le mode cuisine">${ICON.back}</button>
         <div class="cook-head-text">
-          <p class="eyebrow">${esc(c.recipe.name)}</p>
+          <p class="sheet-bar-title">${esc(c.recipe.name)}</p>
           <p class="cook-progress">Étape ${i + 1} sur ${n}</p>
         </div>
-        <button class="btn btn-ghost btn-small" type="button" data-action="cook-close">Fermer</button>
+        ${thumbHtml(c.recipe, 'thumb cook-thumb')}
       </header>
       <div class="cook-bar" aria-hidden="true"><span style="width:${((i + 1) / n) * 100}%"></span></div>
       <div class="cook-body">

@@ -1,3 +1,4 @@
+// Panier Malin — serveur d'analyse photo
 /**
  * Panier Malin : service d'analyse photo (Cloudflare Worker).
  * Reçoit 1 à 4 photos (frigo, placards, cuisine) et renvoie les ingrédients et

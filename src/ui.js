@@ -1,8 +1,6 @@
 /* ---------- Interface ---------- */
 const STORE_KEY = 'panemala-v1';
 const PANTRY_KEY = 'panemala-stock-v1';   // gardé à part : survit à « Recommencer »
-/* Adresse du service d'analyse photo (serveur qui garde la clé IA secrète). Vide = analyse non branchée. */
-const ANALYZE_URL = '';
 const APPLIANCE_LABEL = { four: 'Four', airfryer: 'Air fryer', plaque: 'Plaques', micro: 'Micro-ondes', blender: 'Blender', mijoteuse: 'Mijoteuse' };
 
 /* Illustrations tirées de la maquette de Denis (ses propres visuels) */
@@ -76,7 +74,10 @@ const RECIPE_EMOJI = {
   'poulet-citron': '🍋', 'poulet-creme': '🍗', 'poulet-pdt': '🍗', 'poulet-yaourt': '🥒', 'risotto-petitspois': '🍚',
   'riz-poulet': '🍚', 'sante-tofu': '🥢', 'semoule-legumes': '🫑', 'spaghetti-oeuf': '🍝', 'wok-cabillaud': '🥡',
   'midi-oeufs-epinards': '🍳', 'midi-pates-jambon': '🍝', 'midi-riz-mais': '🌽', 'midi-salade-thon': '🥗',
-  'midi-soupe-lentilles': '🥣', 'midi-taboule': '🥗'
+  'midi-soupe-lentilles': '🥣', 'midi-taboule': '🥗',
+  'pates-lardons': '🥓', 'gnocchi-tomate': '🍅', 'pizza-maison': '🍕', 'curry-coco-poulet': '🥥', 'saumon-brocoli': '🥦',
+  'nouilles-legumes': '🍜', 'soupe-poireaux': '🥣', 'wraps-dinde': '🌯', 'gratin-pates-jambon': '🧀', 'choufleur-pois': '🥙',
+  'hachis-parmentier': '🥔', 'midi-croque': '🥪'
 };
 const AISLE_ICON = { 'Fruits et légumes': '🥬', 'Viandes et poissons': '🍗', 'Crèmerie et œufs': '🧀', 'Épicerie': '🥫', 'Surgelés': '❄️' };
 const ICON = {
@@ -109,8 +110,7 @@ const state = {
   favs: [],
   sheet: null,
   openDay: null,
-  pantry: { items: [], photos: 0, updatedAt: null },
-  analyzing: false,
+  pantry: { stock: {}, extras: {}, updatedAt: null },
   budgetScope: 'week',
   openSwap: null  // index du jour dont la liste d'alternatives est ouverte
 };
@@ -190,9 +190,19 @@ function getRecipe(id) {
 function loadPantry() {
   try {
     const p = JSON.parse(localStorage.getItem(PANTRY_KEY) || 'null');
-    if (p && Array.isArray(p.items)) {
-      state.pantry = { items: p.items.filter(k => INGREDIENTS[k]), photos: Number(p.photos) || 0, updatedAt: p.updatedAt || null };
+    if (!p) return;
+    const stock = {};
+    if (p.stock && typeof p.stock === 'object') {
+      Object.entries(p.stock).forEach(([k, q]) => { if (INGREDIENTS[k] && Number(q) > 0) stock[k] = Number(q); });
+    } else if (Array.isArray(p.items)) {
+      /* ancienne version : simple liste cochée, convertie en un paquet chacun */
+      p.items.filter(k => INGREDIENTS[k]).forEach(k => { stock[k] = PACKS[k] ? PACKS[k][0] : 1; });
     }
+    const extras = {};
+    if (p.extras && typeof p.extras === 'object') {
+      Object.entries(p.extras).forEach(([k, q]) => { if (INGREDIENTS[k] && Number(q) > 0) extras[k] = Number(q); });
+    }
+    state.pantry = { stock, extras, updatedAt: p.updatedAt || null };
   } catch (e) { /* stock illisible : on repart d'un stock vide */ }
 }
 
@@ -476,7 +486,7 @@ function planHtml() {
     <button class="pantry-entry" type="button" data-action="view" data-view="pantry">
       <span class="pantry-entry-icon" aria-hidden="true">📷</span>
       <span class="pantry-entry-text"><span class="pantry-entry-title">Mon frigo et placards</span>
-      <span class="meta">${state.pantry.items.length ? `${state.pantry.items.length} ingrédient${state.pantry.items.length > 1 ? 's' : ''} en stock, utilisés en priorité` : 'Photographiez ou cochez ce que vous avez déjà'}</span></span>
+      <span class="meta">${stockKeys().length ? `${stockKeys().length} ingrédient${stockKeys().length > 1 ? 's' : ''} en stock, utilisés en priorité` : 'Photographiez ou cochez ce que vous avez déjà'}</span></span>
       <span class="pantry-entry-chev" aria-hidden="true">›</span>
     </button>
     ${p.warning ? `<div class="notice notice-info">${esc(p.warning)}</div>` : ''}
@@ -506,7 +516,7 @@ function dayHtml(d, i) {
   const r = d.recipe;
   const isFav = !off && (state.favs || []).includes(r.id);
   const lunchLine = (d.lunch > 0 && d.lunchRecipe)
-    ? `<p class="day-lunch"><span class="day-lunch-label">Midi</span> ${esc(d.lunchRecipe.name)} <span class="meta">· ${d.lunchRecipe.time} min · ${fmtEur(d.lunchCost)}</span> <button class="link-btn" type="button" data-action="cook" data-recipe="${esc(d.lunchRecipe.id)}">Cuisiner le midi</button></p>`
+    ? `<p class="day-lunch"><span class="day-lunch-label">Midi</span> ${esc(d.lunchRecipe.name)} <span class="meta">· ${d.lunchRecipe.time} min · ${fmtEur(d.lunchCost)}</span> <button class="link-btn" type="button" data-action="cook" data-recipe="${esc(d.lunchRecipe.id)}" data-people="${d.lunch}">Cuisiner le midi</button></p>`
     : (d.lunch > 0 ? `<p class="day-lunch meta">Midi : pas de recette compatible</p>` : '');
   const main = off
     ? `<button class="day-main" type="button" data-action="day-toggle" data-day="${i}">
@@ -520,7 +530,8 @@ function dayHtml(d, i) {
         ${thumbHtml(r)}
       </button>`;
   const panel = open ? `<div class="day-panel">
-      ${off ? '' : `<button class="btn btn-primary cook-start" type="button" data-action="cook" data-recipe="${esc(r.id)}">${ICON.play}Cuisiner ce repas</button>`}
+      ${off ? '' : `<button class="btn btn-primary cook-start" type="button" data-action="cook" data-recipe="${esc(r.id)}" data-people="${d.dinner}">${ICON.play}Cuisiner ce repas</button>
+        <button class="link-btn" type="button" data-action="ate" data-recipe="${esc(r.id)}" data-people="${d.dinner}">Déjà cuisiné : retirer les ingrédients du stock</button>`}
       ${lunchLine}
       <div class="day-counts">
         <span class="count-line">Midi ${mealStepper(`Midi ${d.label}`, 'lunch', i, d.lunch)}</span>
@@ -558,15 +569,33 @@ function swapHtml(i) {
   </div>`;
 }
 
+/* Ce qu'il faut acheter : besoin de la semaine moins le stock, plus les ajouts manuels */
+function shoppingItems() {
+  const map = new Map();
+  buildList(state.plan).forEach(i => map.set(i.key, { ...i }));
+  Object.entries(state.pantry.extras || {}).forEach(([k, q]) => {
+    const ing = INGREDIENTS[k];
+    if (!ing) return;
+    const it = map.get(k) || { key: k, label: ing.label, aisle: ing.aisle, unit: ing.unit, price: ing.price, qty: 0 };
+    it.extra = (it.extra || 0) + q;
+    map.set(k, it);
+  });
+  return [...map.values()].map(i => {
+    const have = stockOf(i.key);
+    const buy = Math.max(0, i.qty - have) + (i.extra || 0);
+    return { ...i, have, buy };
+  }).sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.label.localeCompare(b.label, 'fr'));
+}
+
 function listHtml() {
   const p = state.plan;
-  const owned = new Set(state.pantry.items);
-  const all = buildList(p);
-  const items = all.filter(i => !owned.has(i.key));
-  const atHome = all.filter(i => owned.has(i.key));
-  const saved = atHome.reduce((s, i) => s + i.qty * i.price, 0);
+  const all = shoppingItems();
+  const items = all.filter(i => i.buy > 0);
+  const atHome = all.filter(i => i.buy <= 0);
+  const saved = all.reduce((s, i) => s + Math.min(i.have, i.qty) * i.price, 0);
   const done = state.checks[p.id] || {};
   const remaining = items.filter(i => !done[i.key]).length;
+  const checkedCount = items.length - remaining;
   const groups = AISLES.map(aisle => {
     const its = items.filter(i => i.aisle === aisle);
     if (!its.length) return '';
@@ -574,11 +603,15 @@ function listHtml() {
       <h3 class="aisle-title"><span class="aisle-caret" aria-hidden="true">▾</span>${esc(aisle)}</h3>
       <ul class="items">${its.map(i => {
         const checked = !!done[i.key];
+        const n = packsFor(i.key, i.buy);
+        const hint = [n && PACKS[i.key] && !(PACKS[i.key][0] === 1) ? `${n} × ${packLabel(i.key)}` : '',
+          i.have > 0 && i.qty > 0 ? `vous en avez ${fmtStock(i.key, i.have)}` : '',
+          i.extra ? 'ajouté par vous' : ''].filter(Boolean).join(' · ');
         return `<li class="item ${checked ? 'is-done' : ''}">
           <label>
             <input type="checkbox" data-action="check" data-key="${esc(i.key)}" ${checked ? 'checked' : ''}>
-            <span class="item-name">${esc(i.label)}</span>
-            <span class="item-qty">${esc(formatQty(i.qty, i.unit))}</span>
+            <span class="item-text"><span class="item-name">${esc(i.label)}</span>${hint ? `<span class="item-hint">${esc(hint)}</span>` : ''}</span>
+            <span class="item-qty">${esc(formatQty(i.buy, i.unit))}</span>
           </label>
         </li>`;
       }).join('')}</ul>
@@ -587,8 +620,10 @@ function listHtml() {
   const homeHtml = atHome.length ? `<div class="aisle at-home">
       <h3 class="aisle-title"><span aria-hidden="true">🏠</span>Déjà chez vous · environ ${fmtEur(saved)} économisés</h3>
       <ul class="items">${atHome.map(i => `<li class="item is-home"><span class="item-name">${esc(i.label)}</span><span class="item-qty">${esc(formatQty(i.qty, i.unit))}</span></li>`).join('')}</ul>
-      <p class="meta">Vérifiez qu'il en reste assez.</p>
     </div>` : '';
+  const options = AISLES.map(aisle => `<optgroup label="${esc(aisle)}">${Object.keys(INGREDIENTS).filter(k => INGREDIENTS[k].aisle === aisle)
+    .sort((a, b) => INGREDIENTS[a].label.localeCompare(INGREDIENTS[b].label, 'fr'))
+    .map(k => `<option value="${k}">${esc(INGREDIENTS[k].label)}</option>`).join('')}</optgroup>`).join('');
 
   return `<section class="view view-list" data-view="list" id="view-list" role="tabpanel" aria-labelledby="tab-list">
     <div class="list-card">
@@ -596,17 +631,40 @@ function listHtml() {
         <div>
           <h2 class="section-title">Liste de courses</h2>
           <p class="meta">${remaining} article${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''} sur ${items.length}</p>
-          <div class="list-progress" role="progressbar" aria-label="Courses faites" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${items.length - remaining}"><span style="width:${items.length ? ((items.length - remaining) / items.length * 100).toFixed(0) : 0}%"></span></div>
+          <div class="list-progress" role="progressbar" aria-label="Courses faites" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${checkedCount}"><span style="width:${items.length ? (checkedCount / items.length * 100).toFixed(0) : 0}%"></span></div>
         </div>
         <div class="list-actions">
           <button class="btn btn-ghost btn-small" type="button" data-action="copy">${ICON.copy}Copier</button>
           <button class="btn btn-ghost btn-small" type="button" data-action="share">${ICON.share}Partager</button>
         </div>
       </header>
+      <div class="extra-add">
+        <label class="visually-hidden" for="extra-select">Produit à ajouter</label>
+        <select id="extra-select" class="extra-select">${options}</select>
+        <button class="btn btn-ghost btn-small" type="button" data-action="extra-add">Ajouter</button>
+      </div>
       ${groups}
+      <button class="btn btn-primary btn-block shop-done" type="button" data-action="shop-done" ${checkedCount ? '' : 'disabled'}>J'ai fait les courses : ranger ${checkedCount} article${checkedCount > 1 ? 's' : ''} dans le stock</button>
       ${homeHtml}
     </div>
   </section>`;
+}
+
+/* Range les articles cochés dans le stock (par paquets entiers) */
+function shopDone() {
+  const done = state.checks[state.plan.id] || {};
+  const items = shoppingItems().filter(i => i.buy > 0 && done[i.key]);
+  if (!items.length) return;
+  items.forEach(i => {
+    const p = PACKS[i.key];
+    const added = p ? packsFor(i.key, i.buy) * p[0] : i.buy;
+    setStock(i.key, stockOf(i.key) + added);
+    delete state.pantry.extras[i.key];
+    delete done[i.key];
+  });
+  save();
+  renderApp();
+  showToast(`${items.length} article${items.length > 1 ? 's' : ''} rangé${items.length > 1 ? 's' : ''} dans votre stock.`);
 }
 
 /* ---------- Actions ---------- */
@@ -621,7 +679,7 @@ function buildInput() {
     maxTime: a.maxTime,
     dinners: dinnersForGeneration(),
     lunches: lunchesForGeneration(),
-    pantry: state.pantry.items
+    pantry: stockKeys()
   };
 }
 
@@ -856,7 +914,7 @@ function toggleCheck(key, checked) {
   save();
   const li = document.querySelector(`[data-action="check"][data-key="${CSS.escape(key)}"]`)?.closest('.item');
   if (li) li.classList.toggle('is-done', checked);
-  const items = buildList(state.plan).filter(i => !state.pantry.items.includes(i.key));
+  const items = shoppingItems().filter(i => i.buy > 0);
   const remaining = items.filter(i => !state.checks[planId][i.key]).length;
   const meta = document.querySelector('.list-head .meta');
   if (meta) meta.textContent = `${remaining} article${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''} sur ${items.length}`;
@@ -866,15 +924,21 @@ function toggleCheck(key, checked) {
     bar.setAttribute('aria-valuenow', String(done));
     bar.firstElementChild.style.width = `${items.length ? (done / items.length * 100).toFixed(0) : 0}%`;
   }
-  if (items.length && remaining === 0) showToast('Courses terminées, bravo !');
+  const btn = document.querySelector('.shop-done');
+  if (btn) {
+    const n = items.length - remaining;
+    btn.disabled = !n;
+    btn.textContent = `J'ai fait les courses : ranger ${n} article${n > 1 ? 's' : ''} dans le stock`;
+  }
+  if (items.length && remaining === 0) showToast('Tout est coché : touchez « J\'ai fait les courses ».');
 }
 
 function listAsText() {
-  const items = buildList(state.plan).filter(i => !state.pantry.items.includes(i.key));
+  const items = shoppingItems().filter(i => i.buy > 0);
   return AISLES.map(aisle => {
     const its = items.filter(i => i.aisle === aisle);
     if (!its.length) return '';
-    return aisle.toUpperCase() + '\n' + its.map(i => `- ${i.label} : ${formatQty(i.qty, i.unit)}`).join('\n');
+    return aisle.toUpperCase() + '\n' + its.map(i => `- ${i.label} : ${formatQty(i.buy, i.unit)}`).join('\n');
   }).filter(Boolean).join('\n\n');
 }
 
@@ -954,7 +1018,50 @@ document.addEventListener('click', e => {
       renderApp();
       break;
     }
-    case 'pantry-toggle': togglePantry(el.dataset.key); break;
+    case 'stock-adj': {
+      const k = el.dataset.key;
+      setStock(k, stockOf(k) + Number(el.dataset.dir) * stepFor(k));
+      save(); renderApp();
+      document.querySelector(`[data-action="stock-adj"][data-key="${CSS.escape(k)}"][data-dir="${el.dataset.dir}"]`)?.focus({ preventScroll: true });
+      break;
+    }
+    case 'stock-out':
+      setStock(el.dataset.key, 0); save(); renderApp();
+      showToast(`${INGREDIENTS[el.dataset.key].label} : terminé.`);
+      break;
+    case 'stock-add': {
+      const k = el.dataset.key;
+      setStock(k, stockOf(k) + (PACKS[k] ? PACKS[k][0] : 1)); save(); renderApp();
+      showToast(`Ajouté : ${packLabel(k) || INGREDIENTS[k].label} de ${INGREDIENTS[k].label.toLowerCase()}.`);
+      break;
+    }
+    case 'extra-add': {
+      const k = document.getElementById('extra-select')?.value;
+      if (k && INGREDIENTS[k]) {
+        state.pantry.extras[k] = (state.pantry.extras[k] || 0) + (PACKS[k] ? PACKS[k][0] : 1);
+        save(); renderApp();
+        showToast(`${INGREDIENTS[k].label} ajouté à la liste.`);
+      }
+      break;
+    }
+    case 'shop-done': shopDone(); break;
+    case 'cook-done': {
+      const c = state.cook;
+      const n = c ? consumeRecipe(c.recipe, c.people) : 0;
+      closeCook();
+      renderApp();
+      showToast(n ? `Bon appétit ! Stock mis à jour (${n} produit${n > 1 ? 's' : ''}).` : 'Bon appétit !');
+      break;
+    }
+    case 'ate': {
+      const r = getRecipe(el.dataset.recipe);
+      if (r) {
+        const n = consumeRecipe(r, Number(el.dataset.people) || portions(state.answers));
+        renderApp();
+        showToast(n ? `Stock mis à jour (${n} produit${n > 1 ? 's' : ''} utilisé${n > 1 ? 's' : ''}).` : 'Aucun produit de ce plat dans votre stock.');
+      }
+      break;
+    }
     case 'appliance-toggle': toggleAppliance(el.dataset.key); break;
     case 'pantry-plan':
       state.view = 'plan';
@@ -962,7 +1069,7 @@ document.addEventListener('click', e => {
       window.scrollTo(0, 0);
       break;
     case 'pantry-clear':
-      state.pantry = { items: [], photos: state.pantry.photos, updatedAt: new Date().toISOString() };
+      state.pantry = { stock: {}, extras: state.pantry.extras, updatedAt: new Date().toISOString() };
       save();
       renderApp();
       showToast('Stock vidé.');
@@ -986,7 +1093,7 @@ document.addEventListener('click', e => {
       state.view = el.dataset.view;
       renderApp();
       break;
-    case 'cook': openCook(el.dataset.recipe); break;
+    case 'cook': openCook(el.dataset.recipe, el.dataset.people); break;
     case 'cook-close': closeCook(); break;
     case 'cook-prev': moveCook(-1); break;
     case 'cook-next': moveCook(1); break;
@@ -997,7 +1104,7 @@ document.addEventListener('click', e => {
     case 'recipe': openSheet(el.dataset.recipe, Number(el.dataset.people)); break;
     case 'sheet-close': closeSheet(); break;
     case 'sheet-tab': if (state.sheet) { state.sheet.tab = el.dataset.tab; renderSheet(); } break;
-    case 'sheet-cook': { const id = el.dataset.recipe; closeSheet(); openCook(id); break; }
+    case 'sheet-cook': { const id = el.dataset.recipe; const pp = state.sheet && state.sheet.people; closeSheet(); openCook(id, pp); break; }
     case 'copy': copyList(); break;
     case 'share': shareList(); break;
     default: break;
@@ -1007,12 +1114,13 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.action === 'check') toggleCheck(el.dataset.key, el.checked);
-  else if (el.dataset.action === 'photo' && el.files) { analyzePhotos(el.files); el.value = ''; }
+  else if (el.id === 'extra-select') { /* choix mémorisé au clic sur Ajouter */ }
 });
 
 document.addEventListener('input', e => {
   const el = e.target;
-  if (el.id === 'name-input') setName(el.value);
+  if (el.id === 'stock-search') filterStock(el.value);
+  else if (el.id === 'name-input') setName(el.value);
   else if (el.id === 'budget') setBudget(parseFloat(String(el.value).replace(',', '.')));
   else if (el.id === 'budget-range') setBudget(Number(el.value));
 });
@@ -1139,60 +1247,117 @@ function toggleFav(id) {
   showToast(on ? 'Ajouté aux favoris' : 'Retiré des favoris');
 }
 
-/* ---------- Frigo et placards ---------- */
+/* ---------- Stock : frigo et placards ---------- */
+function stockOf(k) { return Number(state.pantry.stock[k]) || 0; }
+function stockKeys() { return Object.keys(state.pantry.stock).filter(k => stockOf(k) > 0); }
+function stepFor(k) {
+  const unit = INGREDIENTS[k].unit;
+  if (unit !== 'g' && unit !== 'ml') return 1;
+  const pack = PACKS[k] ? PACKS[k][0] : 100;
+  return pack <= 150 ? 25 : pack <= 500 ? 50 : 100;
+}
+function packLabel(k) {
+  const p = PACKS[k];
+  if (!p) return '';
+  const [amount, word] = p;
+  const unit = INGREDIENTS[k].unit;
+  if (unit === 'g' || unit === 'ml') return `${word} de ${formatQty(amount, unit)}`;
+  return amount > 1 ? `${word} de ${amount}` : word;
+}
+function packsFor(k, qty) {
+  const p = PACKS[k];
+  if (!p || qty <= 0) return 0;
+  return Math.ceil(qty / p[0] - 1e-9);
+}
+function fmtStock(k, q) {
+  const unit = INGREDIENTS[k].unit;
+  if (unit === 'g' || unit === 'ml') {
+    if (q >= 1000) return fmtNum(Math.round(q / 100) / 10) + (unit === 'g' ? ' kg' : ' L');
+    return Math.round(q) + (unit === 'g' ? ' g' : ' ml');
+  }
+  return formatQty(q, unit);
+}
+function setStock(k, q) {
+  if (!INGREDIENTS[k]) return;
+  const v = Math.max(0, Math.round(q * 100) / 100);
+  if (v > 0) state.pantry.stock[k] = v; else delete state.pantry.stock[k];
+  state.pantry.updatedAt = new Date().toISOString();
+}
+/* Retire du stock ce qu'une recette consomme ; renvoie le nombre d'ingrédients touchés */
+function consumeRecipe(recipe, people) {
+  let n = 0;
+  recipe.ings.forEach(([k, q]) => {
+    if (stockOf(k) > 0) { setStock(k, stockOf(k) - q * people); n++; }
+  });
+  save();
+  return n;
+}
+
 function pantryHtml() {
-  const have = new Set(state.pantry.items);
-  const groups = AISLES.map(aisle => {
-    const keys = Object.keys(INGREDIENTS).filter(k => INGREDIENTS[k].aisle === aisle)
-      .sort((a, b) => INGREDIENTS[a].label.localeCompare(INGREDIENTS[b].label, 'fr'));
-    return `<div class="pantry-group">
+  const keys = stockKeys().sort((a, b) => INGREDIENTS[a].label.localeCompare(INGREDIENTS[b].label, 'fr'));
+  const inStock = AISLES.map(aisle => {
+    const ks = keys.filter(k => INGREDIENTS[k].aisle === aisle);
+    if (!ks.length) return '';
+    return `<div class="stock-group" data-group>
       <h3 class="aisle-title"><span aria-hidden="true">${AISLE_ICON[aisle] || ''}</span>${esc(aisle)}</h3>
-      <div class="chips">${keys.map(k => `<button type="button" class="chip" data-action="pantry-toggle" data-key="${esc(k)}" aria-pressed="${have.has(k)}">${esc(INGREDIENTS[k].label)}</button>`).join('')}</div>
+      <ul class="stock-list">${ks.map(k => `<li class="stock-row" data-name="${esc(INGREDIENTS[k].label.toLowerCase())}">
+        <span class="stock-name">${esc(INGREDIENTS[k].label)}</span>
+        <span class="stock-ctrl">
+          <button class="stepper-btn" type="button" data-action="stock-adj" data-key="${k}" data-dir="-1" aria-label="Moins de ${esc(INGREDIENTS[k].label)}">−</button>
+          <span class="stock-qty">${esc(fmtStock(k, stockOf(k)))}</span>
+          <button class="stepper-btn" type="button" data-action="stock-adj" data-key="${k}" data-dir="1" aria-label="Plus de ${esc(INGREDIENTS[k].label)}">+</button>
+        </span>
+        <button class="link-btn stock-out" type="button" data-action="stock-out" data-key="${k}">Fini</button>
+      </li>`).join('')}</ul>
+    </div>`;
+  }).join('');
+  const add = AISLES.map(aisle => {
+    const ks = Object.keys(INGREDIENTS).filter(k => INGREDIENTS[k].aisle === aisle && stockOf(k) <= 0)
+      .sort((a, b) => INGREDIENTS[a].label.localeCompare(INGREDIENTS[b].label, 'fr'));
+    if (!ks.length) return '';
+    return `<div class="pantry-group" data-group>
+      <h3 class="aisle-title"><span aria-hidden="true">${AISLE_ICON[aisle] || ''}</span>${esc(aisle)}</h3>
+      <div class="chips">${ks.map(k => `<button type="button" class="chip" data-action="stock-add" data-key="${k}" data-name="${esc(INGREDIENTS[k].label.toLowerCase())}">+ ${esc(INGREDIENTS[k].label)}</button>`).join('')}</div>
     </div>`;
   }).join('');
   const apps = Object.keys(APPLIANCE_LABEL).map(k => `<button type="button" class="chip" data-action="appliance-toggle" data-key="${k}" aria-pressed="${state.answers.appliances.includes(k)}"><span aria-hidden="true">${OPTION_ICON[k] || ''}</span> ${APPLIANCE_LABEL[k]}</button>`).join('');
-  const when = state.pantry.updatedAt ? new Date(state.pantry.updatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : null;
-  const ready = Boolean(ANALYZE_URL);
+  const value = keys.reduce((s, k) => s + stockOf(k) * INGREDIENTS[k].price, 0);
   return `<section class="view view-pantry" data-view="pantry" id="view-pantry" role="tabpanel">
     <header class="section-head">
       <div><h2 class="section-title">Mon frigo et placards</h2>
-      <p class="meta">${have.size} ingrédient${have.size > 1 ? 's' : ''} en stock${when ? ` · mis à jour le ${when}` : ''}</p></div>
+      <p class="meta">${keys.length} produit${keys.length > 1 ? 's' : ''} en stock${keys.length ? ` · environ ${fmtEur(value)}` : ''}</p></div>
       <button class="btn btn-ghost btn-small" type="button" data-action="view" data-view="plan">Retour</button>
     </header>
-    <div class="photo-card">
-      <p class="photo-title">Photographiez votre frigo, vos placards ou votre cuisine</p>
-      <p class="meta">${ready
-        ? "L'IA repère les ingrédients et les appareils, puis les ajoute ici. Vous pouvez corriger ensuite."
-        : "L'analyse automatique n'est pas encore branchée. En attendant, touchez ce que vous avez ci-dessous : c'est retenu sur ce téléphone."}</p>
-      <div class="photo-actions">
-        <label class="btn btn-primary photo-btn ${state.analyzing ? 'is-busy' : ''}">📷 ${state.analyzing ? 'Analyse en cours…' : 'Prendre une photo'}
-          <input class="visually-hidden" type="file" accept="image/*" capture="environment" data-action="photo" ${state.analyzing ? 'disabled' : ''}></label>
-        <label class="btn btn-ghost photo-btn">🖼️ Choisir des photos
-          <input class="visually-hidden" type="file" accept="image/*" multiple data-action="photo" ${state.analyzing ? 'disabled' : ''}></label>
-      </div>
+    <div class="stock-help">
+      <p>Notez ce que vous avez. Le stock baisse quand vous cuisinez, et monte quand vous validez vos courses.</p>
+      <label class="visually-hidden" for="stock-search">Chercher un produit</label>
+      <input id="stock-search" class="stock-search" type="search" placeholder="Chercher un produit (pâtes, lait…)" autocomplete="off">
+    </div>
+    <div class="pantry-card">
+      <h3 class="split-title">En stock</h3>
+      ${inStock || '<p class="meta">Rien pour l’instant. Ajoutez vos produits ci-dessous : chaque toucher ajoute un paquet.</p>'}
+    </div>
+    <div class="pantry-card">
+      <h3 class="split-title">Ajouter un produit</h3>
+      ${add}
     </div>
     <div class="pantry-card">
       <h3 class="split-title">Mes appareils</h3>
       <div class="chips">${apps}</div>
     </div>
-    <div class="pantry-card">
-      <h3 class="split-title">Mes ingrédients</h3>
-      ${groups}
-    </div>
     <div class="pantry-foot">
       <button class="btn btn-primary btn-block" type="button" data-action="pantry-plan">Faire ma semaine avec mon stock</button>
-      ${have.size ? '<button class="btn btn-ghost btn-small" type="button" data-action="pantry-clear">Vider le stock</button>' : ''}
+      ${keys.length ? '<button class="btn btn-ghost btn-small" type="button" data-action="pantry-clear">Vider le stock</button>' : ''}
     </div>
   </section>`;
 }
 
-function togglePantry(key) {
-  if (!INGREDIENTS[key]) return;
-  const items = state.pantry.items;
-  state.pantry.items = items.includes(key) ? items.filter(k => k !== key) : [...items, key];
-  state.pantry.updatedAt = new Date().toISOString();
-  save();
-  renderApp();
+function filterStock(q) {
+  const term = q.trim().toLowerCase();
+  document.querySelectorAll('#view-pantry [data-name]').forEach(el => { el.hidden = term && !el.dataset.name.includes(term); });
+  document.querySelectorAll('#view-pantry [data-group]').forEach(g => {
+    g.hidden = term && !g.querySelector('[data-name]:not([hidden])');
+  });
 }
 
 function toggleAppliance(key) {
@@ -1206,64 +1371,6 @@ function toggleAppliance(key) {
   }
   save();
   renderApp();
-}
-
-/* Réduit la photo (1280 px max, JPEG) avant envoi : plus rapide, moins de données */
-function shrinkImage(file) {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith('image/') || file.size > 25 * 1024 * 1024) { reject(new Error('format')); return; }
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.82));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('lecture')); };
-    img.src = url;
-  });
-}
-
-async function analyzePhotos(files) {
-  const list = [...files].slice(0, 4);
-  if (!list.length) return;
-  if (!ANALYZE_URL) {
-    showToast('Analyse photo pas encore branchée : cochez vos ingrédients.');
-    return;
-  }
-  state.analyzing = true;
-  renderApp();
-  try {
-    const images = await Promise.all(list.map(shrinkImage));
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45000);
-    const res = await fetch(ANALYZE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ images, ingredients: Object.keys(INGREDIENTS), appliances: Object.keys(APPLIANCE_LABEL) }),
-      signal: ctrl.signal
-    });
-    clearTimeout(timer);
-    if (!res.ok) throw new Error(res.status === 429 ? 'trop' : 'serveur');
-    const data = await res.json();
-    /* On ne garde que des clés connues : la réponse ne peut rien injecter d'autre */
-    const ings = (Array.isArray(data.ingredients) ? data.ingredients : []).filter(k => INGREDIENTS[k]);
-    const apps = (Array.isArray(data.appliances) ? data.appliances : []).filter(k => APPLIANCE_LABEL[k]);
-    state.pantry.items = [...new Set([...state.pantry.items, ...ings])];
-    state.answers.appliances = [...new Set([...state.answers.appliances, ...apps])];
-    state.pantry.photos += list.length;
-    state.pantry.updatedAt = new Date().toISOString();
-    save();
-    showToast(`${ings.length} ingrédient${ings.length > 1 ? 's' : ''} et ${apps.length} appareil${apps.length > 1 ? 's' : ''} repérés.`);
-  } catch (e) {
-    showToast(e.message === 'trop' ? 'Trop de photos analysées, réessayez dans une minute.' : "L'analyse n'a pas abouti. Réessayez ou cochez à la main.");
-  } finally {
-    state.analyzing = false;
-    renderApp();
-  }
 }
 
 function favHtml() {
@@ -1302,7 +1409,7 @@ function profileHtml() {
     <header class="plan-head"><p class="eyebrow-title">Votre profil</p><h2 class="section-title">${a.name ? esc(a.name) : 'Mes réglages'}</h2></header>
     <img class="profile-art" src="${IMG.family}" alt="">
     <ul class="settings">${rows.map(([k, v]) => `<li><span class="settings-icon" aria-hidden="true">${{ Magasin: '🏪', Appareils: '🍳', Foyer: '👨‍👩‍👧', Budget: '€', Régime: '🥗', 'Temps max': '⏱️' }[k] || '•'}</span><span class="settings-label">${esc(k)}</span><span class="settings-value">${esc(String(v))}</span></li>`).join('')}
-      <li><button class="settings-link" type="button" data-action="view" data-view="pantry"><span class="settings-icon" aria-hidden="true">📷</span><span class="settings-label">Mon frigo et placards</span><span class="settings-value">${state.pantry.items.length} en stock ›</span></button></li>
+      <li><button class="settings-link" type="button" data-action="view" data-view="pantry"><span class="settings-icon" aria-hidden="true">📷</span><span class="settings-label">Mon frigo et placards</span><span class="settings-value">${stockKeys().length} en stock ›</span></button></li>
     </ul>
     <div class="fav-actions">
       <button class="btn btn-ghost" type="button" data-action="edit">Modifier mes réponses</button>
@@ -1487,11 +1594,11 @@ function cookRoot() {
   return root;
 }
 
-function openCook(recipeId) {
+function openCook(recipeId, people) {
   const recipe = getRecipe(recipeId);
   const steps = RECIPE_STEPS[recipeId] || [];
   if (!recipe || !steps.length) { showToast('Pas encore d\'étapes pour cette recette.'); return; }
-  state.cook = { recipe, steps, index: 0, timer: timerForStep(steps[0]) };
+  state.cook = { recipe, steps, index: 0, timer: timerForStep(steps[0]), people: Number(people) || portions(state.answers) };
   document.body.classList.add('cook-open');
   renderCook();
   keepAwake(true);
@@ -1542,7 +1649,7 @@ function renderCook() {
         <button class="btn btn-ghost" type="button" data-action="cook-prev" ${i === 0 ? 'disabled' : ''}>Précédente</button>
         ${i < n - 1
           ? '<button class="btn btn-primary" type="button" data-action="cook-next">Étape suivante</button>'
-          : '<button class="btn btn-primary" type="button" data-action="cook-close">Repas prêt</button>'}
+          : '<button class="btn btn-primary" type="button" data-action="cook-done">Repas prêt</button>'}
       </footer>
     </div>
   </div>`;

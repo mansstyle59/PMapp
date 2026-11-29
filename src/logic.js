@@ -33,7 +33,49 @@ const INGREDIENTS = {
   feve:       { label: 'Haricots blancs (conserve)', aisle: 'Épicerie',           unit: 'g',     price: 0.0035, animal: null },
   mais:       { label: 'Maïs (conserve)',          aisle: 'Épicerie',             unit: 'g',     price: 0.004,  animal: null },
   jambon:     { label: 'Jambon blanc',             aisle: 'Viandes et poissons',  unit: 'g',     price: 0.015,  animal: 'meat' },
-  yaourt:     { label: 'Yaourt nature',            aisle: 'Crèmerie et œufs',     unit: 'pce',   price: 0.3,    animal: 'dairy' }
+  yaourt:     { label: 'Yaourt nature',            aisle: 'Crèmerie et œufs',     unit: 'pce',   price: 0.3,    animal: 'dairy' },
+  lardons:    { label: 'Lardons',                  aisle: 'Viandes et poissons',  unit: 'g',     price: 0.012,  animal: 'meat' },
+  dinde:      { label: 'Émincés de dinde',         aisle: 'Viandes et poissons',  unit: 'g',     price: 0.012,  animal: 'meat' },
+  saumon:     { label: 'Pavé de saumon',           aisle: 'Viandes et poissons',  unit: 'g',     price: 0.025,  animal: 'fish' },
+  sardines:   { label: 'Sardines (boîte)',         aisle: 'Épicerie',             unit: 'g',     price: 0.014,  animal: 'fish' },
+  brocoli:    { label: 'Brocoli',                  aisle: 'Fruits et légumes',    unit: 'g',     price: 0.003,  animal: null },
+  poireau:    { label: 'Poireau',                  aisle: 'Fruits et légumes',    unit: 'pce',   price: 0.8,    animal: null },
+  choufleur:  { label: 'Chou-fleur',               aisle: 'Fruits et légumes',    unit: 'pce',   price: 2.2,    animal: null },
+  salade:     { label: 'Salade verte',             aisle: 'Fruits et légumes',    unit: 'pce',   price: 1.0,    animal: null },
+  pomme:      { label: 'Pommes',                   aisle: 'Fruits et légumes',    unit: 'pce',   price: 0.35,   animal: null },
+  banane:     { label: 'Bananes',                  aisle: 'Fruits et légumes',    unit: 'pce',   price: 0.25,   animal: null },
+  mozzarella: { label: 'Mozzarella',               aisle: 'Crèmerie et œufs',     unit: 'g',     price: 0.008,  animal: 'dairy' },
+  beurre:     { label: 'Beurre',                   aisle: 'Crèmerie et œufs',     unit: 'g',     price: 0.01,   animal: 'dairy' },
+  lait:       { label: 'Lait',                     aisle: 'Crèmerie et œufs',     unit: 'ml',    price: 0.0011, animal: 'dairy' },
+  gnocchi:    { label: 'Gnocchis',                 aisle: 'Crèmerie et œufs',     unit: 'g',     price: 0.004,  animal: null },
+  patepizza:  { label: 'Pâte à pizza',             aisle: 'Crèmerie et œufs',     unit: 'pce',   price: 1.2,    animal: null },
+  passata:    { label: 'Coulis de tomate',         aisle: 'Épicerie',             unit: 'g',     price: 0.0018, animal: null },
+  champignons:{ label: 'Champignons (conserve)',   aisle: 'Épicerie',             unit: 'g',     price: 0.006,  animal: null },
+  coco:       { label: 'Lait de coco',             aisle: 'Épicerie',             unit: 'ml',    price: 0.004,  animal: null },
+  curry:      { label: 'Curry en poudre',          aisle: 'Épicerie',             unit: 'g',     price: 0.03,   animal: null },
+  nouilles:   { label: 'Nouilles chinoises',       aisle: 'Épicerie',             unit: 'g',     price: 0.005,  animal: null },
+  bouillon:   { label: 'Bouillon (cube)',          aisle: 'Épicerie',             unit: 'pce',   price: 0.15,   animal: null },
+  farine:     { label: 'Farine',                   aisle: 'Épicerie',             unit: 'g',     price: 0.0011, animal: null },
+  tortillas:  { label: 'Tortillas',                aisle: 'Épicerie',             unit: 'pce',   price: 0.35,   animal: null },
+  painmie:    { label: 'Pain de mie (tranches)',   aisle: 'Épicerie',             unit: 'pce',   price: 0.12,   animal: null },
+  sucre:      { label: 'Sucre',                    aisle: 'Épicerie',             unit: 'g',     price: 0.0012, animal: null },
+  cafe:       { label: 'Café moulu',               aisle: 'Épicerie',             unit: 'g',     price: 0.016,  animal: null }
+};
+
+/* Formats d'achat : [quantité par paquet, mot] */
+const PACKS = {
+  poulet: [600, 'barquette'], boeuf: [500, 'barquette'], cabillaud: [300, 'barquette'], pdt: [2500, 'sac'], oignon: [1, 'pièce'],
+  ail: [10, 'tête'], carotte: [1000, 'sachet'], poivron: [1, 'pièce'], courgette: [1, 'pièce'], basilic: [30, 'botte'],
+  tomates: [400, 'boîte'], pois: [400, 'boîte'], lentilles: [500, 'paquet'], pates: [500, 'paquet'], riz: [1000, 'paquet'],
+  huile: [1000, 'bouteille'], soja: [250, 'bouteille'], petitspois: [1000, 'sachet'], tofu: [400, 'bloc'], oeuf: [6, 'boîte'],
+  fromage: [200, 'sachet'], creme: [200, 'pot'], epinard: [750, 'sachet'], citron: [1, 'pièce'], concombre: [1, 'pièce'],
+  tomate: [1, 'pièce'], olive: [150, 'bocal'], semoule: [500, 'paquet'], thon: [140, 'boîte'], feve: [400, 'boîte'],
+  mais: [300, 'boîte'], jambon: [160, 'paquet'], yaourt: [4, 'pack'],
+  lardons: [150, 'barquette'], dinde: [300, 'barquette'], saumon: [250, 'barquette'], sardines: [115, 'boîte'], brocoli: [500, 'pièce'],
+  poireau: [1, 'pièce'], choufleur: [1, 'pièce'], salade: [1, 'pièce'], pomme: [6, 'sachet'], banane: [6, 'régime'],
+  mozzarella: [125, 'boule'], beurre: [250, 'plaquette'], lait: [1000, 'brique'], gnocchi: [500, 'paquet'], patepizza: [1, 'pâte'],
+  passata: [500, 'bouteille'], champignons: [230, 'boîte'], coco: [400, 'boîte'], curry: [40, 'pot'], nouilles: [250, 'paquet'],
+  bouillon: [10, 'boîte'], farine: [1000, 'paquet'], tortillas: [8, 'paquet'], painmie: [20, 'paquet'], sucre: [1000, 'paquet'], cafe: [250, 'paquet']
 };
 
 const AISLES = ['Fruits et légumes', 'Viandes et poissons', 'Crèmerie et œufs', 'Épicerie', 'Surgelés'];
@@ -91,7 +133,31 @@ const RECIPES = [
   { id: 'midi-oeufs-epinards', name: 'Œufs brouillés aux épinards', time: 10, meal: 'lunch', tags: ['rapid', 'protein', 'light'], needs: ['plaque', 'micro'],
     ings: [['oeuf', 2], ['epinard', 120], ['fromage', 10], ['huile', 5]] },
   { id: 'midi-pates-jambon', name: 'Pâtes au jambon et petits pois', time: 20, meal: 'lunch', tags: ['rapid', 'family', 'protein'], needs: [],
-    ings: [['pates', 90], ['jambon', 50], ['petitspois', 60], ['creme', 20]] }
+    ings: [['pates', 90], ['jambon', 50], ['petitspois', 60], ['creme', 20]] },
+  { id: 'pates-lardons', name: 'Pâtes aux lardons et à la crème', time: 20, tags: ['family', 'comfort', 'rapid'], needs: [],
+    ings: [['pates', 100], ['lardons', 50], ['creme', 40], ['oignon', 0.25], ['fromage', 15]] },
+  { id: 'gnocchi-tomate', name: 'Gnocchis poêlés, tomate et mozzarella', time: 20, tags: ['rapid', 'comfort', 'mediterranean'], needs: [],
+    ings: [['gnocchi', 170], ['passata', 120], ['mozzarella', 60], ['ail', 1], ['huile', 5], ['basilic', 3]] },
+  { id: 'pizza-maison', name: 'Pizza maison jambon et champignons', time: 30, tags: ['family', 'comfort'], needs: ['four'],
+    ings: [['patepizza', 0.5], ['passata', 60], ['jambon', 40], ['champignons', 50], ['mozzarella', 60]] },
+  { id: 'curry-coco-poulet', name: 'Curry de poulet au lait de coco', time: 30, tags: ['protein', 'asia', 'family'], needs: [],
+    ings: [['poulet', 150], ['coco', 100], ['curry', 2], ['oignon', 0.5], ['ail', 1], ['riz', 80], ['huile', 5]] },
+  { id: 'saumon-brocoli', name: 'Saumon au four, brocoli et riz', time: 25, tags: ['light', 'protein'], needs: ['four', 'airfryer'],
+    ings: [['saumon', 125], ['brocoli', 150], ['riz', 70], ['citron', 0.25], ['huile', 5]] },
+  { id: 'nouilles-legumes', name: "Nouilles sautées aux légumes et à l'œuf", time: 20, tags: ['rapid', 'light', 'asia'], needs: [],
+    ings: [['nouilles', 80], ['carotte', 50], ['poivron', 0.5], ['oeuf', 1], ['soja', 15], ['huile', 5]] },
+  { id: 'soupe-poireaux', name: 'Soupe poireaux et pommes de terre', time: 35, tags: ['light', 'comfort'], needs: ['plaque', 'mijoteuse', 'blender'],
+    ings: [['poireau', 0.5], ['pdt', 150], ['bouillon', 0.5], ['creme', 20], ['beurre', 5]] },
+  { id: 'wraps-dinde', name: 'Wraps de dinde et crudités', time: 15, tags: ['rapid', 'light', 'protein'], needs: [],
+    ings: [['tortillas', 2], ['dinde', 100], ['salade', 0.15], ['tomate', 0.5], ['yaourt', 0.25], ['huile', 5]] },
+  { id: 'gratin-pates-jambon', name: 'Gratin de pâtes au jambon', time: 35, tags: ['family', 'comfort'], needs: ['four'],
+    ings: [['pates', 90], ['jambon', 50], ['lait', 150], ['farine', 10], ['beurre', 10], ['fromage', 25]] },
+  { id: 'choufleur-pois', name: 'Chou-fleur rôti aux pois chiches', time: 35, tags: ['light', 'mediterranean'], needs: ['four', 'airfryer'],
+    ings: [['choufleur', 0.25], ['pois', 100], ['curry', 2], ['huile', 10], ['riz', 60]] },
+  { id: 'hachis-parmentier', name: 'Hachis parmentier', time: 50, tags: ['family', 'comfort', 'protein'], needs: ['four'],
+    ings: [['boeuf', 110], ['pdt', 250], ['lait', 60], ['beurre', 10], ['oignon', 0.5], ['fromage', 15]] },
+  { id: 'midi-croque', name: 'Croque-monsieur et salade', time: 15, meal: 'lunch', tags: ['rapid', 'family'], needs: ['four', 'airfryer', 'plaque'],
+    ings: [['painmie', 2], ['jambon', 40], ['fromage', 20], ['beurre', 5], ['salade', 0.1]] }
 ];
 
 /* Étapes de préparation (rédigées pour ce projet) */
@@ -271,6 +337,78 @@ const RECIPE_STEPS = {
   "Coupez le jambon en lanières.",
   "Égouttez les pâtes et petits pois, puis remettez-les dans la casserole hors du feu.",
   "Ajoutez la crème et le jambon, mélangez et servez."
+ ],
+ "pates-lardons": [
+   "Faites cuire les pâtes dans une grande casserole d'eau bouillante salée.",
+   "Pendant ce temps, faites dorer les lardons et l'oignon émincé dans une poêle, sans matière grasse, 6 minutes.",
+   "Ajoutez la crème et laissez frémir 2 minutes.",
+   "Égouttez les pâtes, mélangez-les à la sauce et servez avec le fromage râpé."
+ ],
+ "gnocchi-tomate": [
+   "Faites dorer les gnocchis dans l'huile chaude, 6 à 8 minutes, en remuant.",
+   "Ajoutez l'ail haché et le coulis de tomate, puis laissez mijoter 5 minutes.",
+   "Déposez la mozzarella en morceaux, couvrez 2 minutes pour la faire fondre.",
+   "Parsemez de basilic et servez."
+ ],
+ "pizza-maison": [
+   "Préchauffez le four à 230 °C.",
+   "Déroulez la pâte sur la plaque et étalez le coulis de tomate.",
+   "Ajoutez le jambon en morceaux, les champignons égouttés et la mozzarella.",
+   "Enfournez 12 à 15 minutes, jusqu'à ce que la pâte soit dorée."
+ ],
+ "curry-coco-poulet": [
+   "Lancez la cuisson du riz.",
+   "Faites revenir l'oignon et l'ail dans l'huile, puis ajoutez le poulet coupé en morceaux et faites-le dorer 6 minutes.",
+   "Saupoudrez de curry, mélangez 1 minute, puis versez le lait de coco.",
+   "Laissez mijoter 15 minutes à feu doux et servez avec le riz."
+ ],
+ "saumon-brocoli": [
+   "Préchauffez le four à 200 °C ou l'air fryer à 180 °C, et lancez la cuisson du riz.",
+   "Déposez le saumon et les bouquets de brocoli sur la plaque, arrosez d'huile, salez et poivrez.",
+   "Enfournez 15 minutes environ.",
+   "Servez avec le riz et un filet de jus de citron."
+ ],
+ "nouilles-legumes": [
+   "Faites cuire les nouilles selon le paquet, puis égouttez-les.",
+   "Faites sauter la carotte en bâtonnets et le poivron émincé dans l'huile, 4 minutes, à feu vif.",
+   "Poussez les légumes sur le côté, cassez les œufs et brouillez-les.",
+   "Ajoutez les nouilles et la sauce soja, mélangez 2 minutes et servez."
+ ],
+ "soupe-poireaux": [
+   "Lavez et émincez les poireaux, épluchez et coupez les pommes de terre en dés.",
+   "Faites fondre les poireaux dans le beurre 5 minutes.",
+   "Ajoutez les pommes de terre, le bouillon et de l'eau à hauteur, puis laissez cuire 25 minutes.",
+   "Mixez avec la crème, rectifiez l'assaisonnement et servez chaud."
+ ],
+ "wraps-dinde": [
+   "Faites dorer les émincés de dinde dans l'huile, 6 à 8 minutes, salez et poivrez.",
+   "Lavez la salade et coupez la tomate en dés.",
+   "Tiédissez les tortillas 20 secondes à la poêle.",
+   "Garnissez de dinde, de crudités et d'une cuillère de yaourt, puis roulez."
+ ],
+ "gratin-pates-jambon": [
+   "Préchauffez le four à 200 °C et faites cuire les pâtes 2 minutes de moins que le paquet.",
+   "Préparez une béchamel : faites fondre le beurre, ajoutez la farine, puis le lait petit à petit en fouettant jusqu'à épaississement.",
+   "Mélangez les pâtes, le jambon en dés et la béchamel dans un plat.",
+   "Couvrez de fromage râpé et enfournez 15 minutes."
+ ],
+ "choufleur-pois": [
+   "Préchauffez le four à 210 °C ou l'air fryer à 190 °C, et lancez la cuisson du riz.",
+   "Détaillez le chou-fleur en petits bouquets, égouttez les pois chiches.",
+   "Mélangez-les avec l'huile, le curry et une pincée de sel.",
+   "Faites rôtir 25 minutes en remuant à mi-cuisson et servez avec le riz."
+ ],
+ "hachis-parmentier": [
+   "Faites cuire les pommes de terre épluchées 20 minutes dans l'eau salée, puis écrasez-les avec le lait et le beurre.",
+   "Faites revenir l'oignon et la viande hachée 8 minutes, salez et poivrez.",
+   "Préchauffez le four à 200 °C. Étalez la viande dans un plat, couvrez de purée et de fromage.",
+   "Enfournez 20 minutes, jusqu'à ce que le dessus soit doré."
+ ],
+ "midi-croque": [
+   "Beurrez légèrement les tranches de pain de mie.",
+   "Garnissez de jambon et de fromage, puis refermez.",
+   "Faites dorer 8 minutes au four à 200 °C, à l'air fryer ou à la poêle en retournant.",
+   "Servez avec un peu de salade."
  ]
 };
 
@@ -288,11 +426,11 @@ function allowedByDiet(recipe, diet) {
 /* Aliments exclus par l'utilisateur -> ingrédients concernés */
 const EXCLUSIONS = {
   boeuf: ['boeuf'],
-  poulet: ['poulet'],
-  poisson: ['cabillaud'],
+  poulet: ['poulet', 'dinde'],
+  poisson: ['cabillaud', 'saumon', 'sardines', 'thon'],
   tofu: ['tofu'],
   oeuf: ['oeuf'],
-  laitier: ['fromage', 'creme']
+  laitier: ['fromage', 'creme', 'mozzarella', 'beurre', 'lait', 'yaourt']
 };
 
 function allowedByExclusions(recipe, excluded) {

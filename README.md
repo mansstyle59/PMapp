@@ -17,22 +17,14 @@ Chaque envoi sur `main` publie le site avec GitHub Actions (`.github/workflows/p
 
 - Aucune clé secrète dans le code. La seule clé est la clé publique `pk_` de logo.dev, prévue pour être visible.
 - Une politique de sécurité du contenu (CSP) limite les sources autorisées : polices Google, logos logo.dev et rien d'autre.
-- Les données restent sur l'appareil (localStorage). Aucun envoi vers un serveur.
+- Les données restent sur l'appareil (localStorage). Aucun envoi vers un serveur, aucune photo.
 - Le workflow n'a que les droits nécessaires à la publication.
 
-## Frigo et placards
+## Stock, repas et courses
 
-L'écran « Mon frigo et placards » garde le stock et les appareils sur le téléphone. Le stock est conservé même après « Recommencer ». Les menus favorisent les recettes qui utilisent ce stock. Dans la liste de courses, ce que vous avez déjà est mis à part.
+- **Mon frigo et placards** : le stock avec les quantités (+, −, « Fini »), une recherche et l'ajout d'un produit en un toucher (un paquet). Gardé sur le téléphone, même après « Recommencer ».
+- **Repas** : « Repas prêt » en mode cuisine, ou « Déjà cuisiné », retire les ingrédients utilisés du stock.
+- **Courses** : la liste ne montre que ce qui manque, avec le format d'achat (« 1 × paquet de 500 g »). On peut ajouter un produit à la main. « J'ai fait les courses » range les articles cochés dans le stock, en paquets entiers.
+- **Menus** : ils favorisent les recettes qui utilisent le stock.
 
-### Analyse photo
-
-L'analyse passe par `worker/analyse.js`, un Cloudflare Worker. Par défaut, il utilise l'IA de Cloudflare (Workers AI, modèle Gemma 3, quota gratuit quotidien) : aucune clé à gérer. En option, il peut utiliser Claude si le secret `ANTHROPIC_API_KEY` est posé.
-
-Il n'accepte que les requêtes du site, limite à 10 analyses par minute et par adresse, contrôle les images, ne garde aucune photo et ne renvoie que des clés d'ingrédients connues.
-
-Mise en ligne automatique (GitHub Actions, `.github/workflows/worker.yml`) :
-
-1. Cloudflare → Mon profil → Jetons d'API → Créer un jeton → modèle « Modifier les Workers Cloudflare ».
-2. GitHub → dépôt PMapp → Settings → Secrets and variables → Actions : ajouter `CLOUDFLARE_API_TOKEN` (le jeton) et `CLOUDFLARE_ACCOUNT_ID` (l'identifiant du compte, visible sur la page d'accueil Cloudflare).
-3. Onglet Actions → « Publier le serveur d'analyse photo » → Run workflow.
-4. Reporter l'adresse obtenue (`https://panier-malin-analyse.<sous-domaine>.workers.dev`) dans `ANALYZE_URL` (`src/ui.js`) et dans `connect-src` (CSP de `src/head.html`).
+Catalogue : 59 produits et 38 recettes originales (31 dîners, 7 midis), avec étapes.

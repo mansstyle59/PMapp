@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://img.logo.dev; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://img.logo.dev; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Panier Malin">
 <meta name="theme-color" content="#FBF8F2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Lora:wght@600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -902,7 +903,7 @@ img.hero-thumb { height: 190px; }
 .option[aria-pressed="true"] .check, .step-num { background: var(--accent); }
 .step-num { background: #C25705; }
 .cook-bar span, .progress > span { background: var(--accent); }
-.list-progress span, .split-bar span, .donut-arc { background: var(--green); }
+.list-progress span, .split-bar span { background: var(--green); }
 .donut-arc { stroke: var(--green); }
 .aisle-title { color: var(--gold); }
 .empty-icon, .settings-icon, .pantry-entry-icon { background: var(--accent-soft); }
@@ -992,6 +993,11 @@ img.hero-thumb { height: 190px; }
   .shortcuts { grid-template-columns: repeat(2, minmax(0, 260px)); }
   .plan-foot .plan-actions { display: none; }
 }
+
+/* Mes données */
+.data-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.data-actions .btn { flex: 1 1 160px; }
+.offline-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--gold); font-size: 0.75rem; font-weight: 700; }
 </style>
 </head>
 <body>

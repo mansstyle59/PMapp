@@ -1,0 +1,16 @@
+{
+  "name": "Panier Malin",
+  "short_name": "Panier Malin",
+  "description": "Dîners et courses à petit budget : menus de la semaine, liste de courses, stock du frigo et des placards.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF7EE",
+  "theme_color": "#FBF7EE",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

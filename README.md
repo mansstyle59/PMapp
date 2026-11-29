@@ -13,6 +13,12 @@ Appli web pour planifier 7 dîners selon un budget, avec la liste de courses par
 
 Chaque envoi sur `main` publie le site avec GitHub Actions (`.github/workflows/pages.yml`).
 
+## Hors ligne et sauvegarde
+
+- `src/sw.js` met l'appli en cache : elle s'ouvre et fonctionne sans réseau (pratique au magasin), puis se met à jour quand le réseau revient.
+- `src/manifest.webmanifest` et les icônes permettent l'installation sur l'écran d'accueil.
+- Profil → Mes données : « Sauvegarder » crée un fichier, « Restaurer » le recharge. Safari peut effacer les données d'un site peu utilisé : gardez une copie.
+
 ## Sécurité
 
 - Aucune clé secrète dans le code. La seule clé est la clé publique `pk_` de logo.dev, prévue pour être visible.

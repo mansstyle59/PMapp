@@ -1051,6 +1051,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'shop-done': shopDone(); break;
+    case 'backup': backupData(); break;
     case 'cook-done': {
       const c = state.cook;
       const n = c ? consumeRecipe(c.recipe, c.people) : 0;
@@ -1120,7 +1121,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.action === 'check') toggleCheck(el.dataset.key, el.checked);
-  else if (el.id === 'extra-select') { /* choix mémorisé au clic sur Ajouter */ }
+  else if (el.dataset.action === 'restore' && el.files && el.files[0]) { restoreData(el.files[0]); el.value = ''; }
 });
 
 document.addEventListener('input', e => {
@@ -1417,6 +1418,14 @@ function profileHtml() {
     <ul class="settings">${rows.map(([k, v]) => `<li><span class="settings-icon" aria-hidden="true">${{ Magasin: '🏪', Appareils: '🍳', Foyer: '👨‍👩‍👧', Budget: '€', Régime: '🥗', 'Temps max': '⏱️' }[k] || '•'}</span><span class="settings-label">${esc(k)}</span><span class="settings-value">${esc(String(v))}</span></li>`).join('')}
       <li><button class="settings-link" type="button" data-action="view" data-view="pantry"><span class="settings-icon" aria-hidden="true">📷</span><span class="settings-label">Mon frigo et placards</span><span class="settings-value">${stockKeys().length} en stock ›</span></button></li>
     </ul>
+    <div class="pantry-card">
+      <h3 class="split-title">Mes données</h3>
+      <p class="meta">Tout reste sur ce téléphone. Gardez une copie de temps en temps : Safari peut effacer les données d'un site peu utilisé. Ajoutée à l'écran d'accueil, l'appli est mieux protégée.</p>
+      <div class="data-actions">
+        <button class="btn btn-ghost" type="button" data-action="backup">💾 Sauvegarder</button>
+        <label class="btn btn-ghost">📂 Restaurer<input class="visually-hidden" type="file" accept="application/json,.json" data-action="restore"></label>
+      </div>
+    </div>
     <div class="fav-actions">
       <button class="btn btn-ghost" type="button" data-action="edit">Modifier mes réponses</button>
       <button class="btn btn-ghost" type="button" data-action="reset">Recommencer</button>
@@ -1805,6 +1814,56 @@ async function keepAwake(on) {
   }
 }
 
+/* ---------- Sauvegarde et restauration ---------- */
+async function backupData() {
+  const data = { app: 'panier-malin', version: 1, date: new Date().toISOString() };
+  try {
+    data.main = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    data.stock = JSON.parse(localStorage.getItem(PANTRY_KEY) || 'null');
+  } catch (e) { showToast('Lecture des données impossible.'); return; }
+  const name = `panier-malin-${new Date().toISOString().slice(0, 10)}.json`;
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Sauvegarde Panier Malin' });
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  showToast('Sauvegarde téléchargée.');
+}
+
+function restoreData(file) {
+  if (file.size > 2 * 1024 * 1024) { showToast('Fichier trop gros.'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result));
+      if (!data || data.app !== 'panier-malin') throw new Error('format');
+      if (!window.confirm('Remplacer les données de ce téléphone par cette sauvegarde ?')) return;
+      if (data.main) localStorage.setItem(STORE_KEY, JSON.stringify(data.main));
+      if (data.stock) localStorage.setItem(PANTRY_KEY, JSON.stringify(data.stock));
+      location.reload();
+    } catch (e) {
+      showToast("Ce fichier n'est pas une sauvegarde Panier Malin.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- Hors ligne et stockage durable ---------- */
+function setupOffline() {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* hors ligne indisponible : l'appli marche quand même */ });
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+
 /* ---------- Écran de lancement (une fois par session) ---------- */
 function showSplash() {
   let seen = false;
@@ -1830,6 +1889,7 @@ function showSplash() {
 load();
 renderApp();
 showSplash();
+setupOffline();
 </script>
 </body>
 </html>
